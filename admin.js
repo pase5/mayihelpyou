@@ -286,8 +286,26 @@ function renderList() {
       <div class="snippet-info">
         <div class="snippet-item-name">${escHtml(s.name)}</div>
         <div class="snippet-item-tag">${escHtml(s.tag || s.lang || '')}</div>
-      </div>`;
+      </div>
+      <button class="item-copy-btn">⎘ Copy</button>`;
     li.addEventListener('click', () => selectSnippet(s.id));
+
+    // Sidebar copy button click
+    const sBtn = li.querySelector('.item-copy-btn');
+    sBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const snip = snippets.find(x => x.id === s.id);
+      if (snip) {
+        copyCode(snip.code);
+        sBtn.classList.add('copied');
+        sBtn.textContent = '✓';
+        setTimeout(() => {
+          sBtn.classList.remove('copied');
+          sBtn.textContent = '⎘ Copy';
+        }, 1800);
+      }
+    });
+
     fragment.appendChild(li);
   });
   list.appendChild(fragment);

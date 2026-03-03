@@ -326,6 +326,36 @@ body {
   margin-top: 1px;
 }
 
+/* Sidebar copy button */
+.item-copy-btn {
+  opacity: 0;
+  background: var(--btn-prim);
+  color: #fff;
+  border: none;
+  font-size: 0.65rem;
+  padding: 3px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: opacity var(--trans), background var(--trans);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.snippet-item:hover .item-copy-btn {
+  opacity: 0.8;
+}
+
+.item-copy-btn:hover {
+  opacity: 1 !important;
+  background: var(--btn-prim-h);
+}
+
+.item-copy-btn.copied {
+  background: var(--green-ok);
+}
+
 .new-btn {
   margin: 8px;
   background: var(--btn-prim);
