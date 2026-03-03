@@ -1,7 +1,8 @@
 /* ───────────────────────────────────────────────
    LabVault — admin.js
    Admin-only CRUD. Saves to localStorage.
-   Export button downloads snippets.json to commit.
+   "🚀 Publish index.html" bakes snippets into HTML
+   so it works on GitHub Pages, file://, anywhere.
 ─────────────────────────────────────────────── */
 
 const STORAGE_KEY = 'labvault_snippets';
@@ -78,12 +79,12 @@ function updateUnsavedBadge() {
   unsavedExport = true;
   const btn = document.getElementById('exportBtn');
   if (btn && !btn.textContent.includes('*'))
-    btn.textContent = '⬇ Export snippets.json *';
+    btn.textContent = '🚀 Publish index.html *';
 }
 function clearUnsavedBadge() {
   unsavedExport = false;
   const btn = document.getElementById('exportBtn');
-  if (btn) btn.textContent = '⬇ Export snippets.json';
+  if (btn) btn.textContent = '🚀 Publish index.html';
 }
 
 // ── Toast ──────────────────────────────────────
@@ -119,54 +120,121 @@ function fallbackCopy(text) {
   document.body.removeChild(ta);
 }
 
-// ── Export snippets.json ───────────────────────
-function exportJson() {
-  const json = JSON.stringify(snippets, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
+// ── Publish: generate self-contained index.html ─
+function publishHtml() {
+  const jsonData = JSON.stringify(snippets, null, 2);
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabVault — Lab Code Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Snippets baked in at publish time -->
+  <script>window.SNIPPETS = ${jsonData};<\/script>
+</head>
+<body>
+  <div id="toast" class="toast"><span id="toast-icon">✓</span><span id="toast-msg">Copied!</span></div>
+  <header class="titlebar">
+    <span class="tb-app-name" style="font-weight:700;color:#ccc;font-size:.9rem;">⌬ LabVault</span>
+    <button class="theme-toggle" id="themeToggle">☽ Dark</button>
+    <div class="tb-doc-title" id="tbDocTitle">Lab Code Viewer</div>
+    <div class="tb-win-controls">
+      <button class="win-btn win-close"></button>
+      <button class="win-btn win-min"></button>
+      <button class="win-btn win-max"></button>
+    </div>
+  </header>
+  <div class="app-body">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="searchInput" placeholder="Search snippets…" />
+        </div>
+      </div>
+      <div class="filter-tags" id="filterTags"></div>
+      <ul class="snippet-list" id="snippetList"></ul>
+    </aside>
+    <div class="editor-area" id="editorArea">
+      <div class="empty-state" id="loadingState">
+        <div class="empty-icon">{ }</div>
+        <h2 id="loadingMsg">No snippets yet</h2>
+        <p id="loadingSubMsg"></p>
+      </div>
+      <div class="snippet-view" id="snippetView" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+        <div class="editor-toolbar">
+          <div class="editor-title-block">
+            <div class="editor-title" id="viewTitle"></div>
+            <div class="editor-badges">
+              <span class="badge" id="viewLang"></span>
+              <span class="badge" id="viewTag" style="display:none"></span>
+            </div>
+          </div>
+          <div class="toolbar-btns">
+            <button class="action-btn copy-btn" id="copyBtn">⎘ Copy</button>
+          </div>
+        </div>
+        <div class="snippet-desc-bar" id="viewDesc" style="display:none"></div>
+        <div class="gedit-editor">
+          <div class="line-gutter" id="lineGutter"></div>
+          <div class="code-scroll"><pre><code id="codeDisplay" class="code-content"></code></pre></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="statusbar">
+    <span class="statusbar-item" id="sbFileType">Plain Text</span>
+    <span class="statusbar-sep">|</span>
+    <span class="statusbar-item">Tab Width: 4</span>
+    <span class="statusbar-sep">|</span>
+    <span class="statusbar-item">UTF-8</span>
+    <div class="statusbar-right">
+      <span class="statusbar-item" id="sbLines">Ln 1</span>
+      <span class="statusbar-sep">|</span>
+      <span class="statusbar-item" id="sbSnippetCount">0 snippets</span>
+    </div>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"><\/script>
+  <script src="viewer.js"><\/script>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
-  a.href     = url;
-  a.download = 'snippets.json';
+  a.href = url;
+  a.download = 'index.html';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
   clearUnsavedBadge();
-  showToast('snippets.json downloaded — now git push!');
-
-  // Show deploy guide
+  showToast('index.html downloaded — replace & git push!');
   document.getElementById('deployPanel').style.display = 'block';
 }
 
 // ── Copy raw JSON ──────────────────────────────
 function copyJson() {
   const json = JSON.stringify(snippets, null, 2);
-  copyCode(json);
-  showToast('JSON copied to clipboard');
+  const clean = json.replace(/\r\n/g,'\n');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(clean).then(()=>showToast('JSON copied'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = clean;
+    ta.style.cssText='position:fixed;top:-9999px;opacity:0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('JSON copied');
+  }
 }
 
-// ── Import snippets.json (sync from server) ────
-async function tryImportFromServer() {
-  try {
-    const res = await fetch('./snippets.json?t=' + Date.now());
-    if (!res.ok) return;
-    const serverData = await res.json();
-    if (!Array.isArray(serverData) || serverData.length === 0) return;
-
-    // Merge: server snippets + local (local wins on id conflict)
-    const localIds = new Set(snippets.map(s => s.id));
-    const newFromServer = serverData.filter(s => !localIds.has(s.id));
-    if (newFromServer.length > 0) {
-      snippets = [...snippets, ...newFromServer];
-      saveToStorage();
-      clearUnsavedBadge();
-      renderFilterTags();
-      renderList();
-      updateStatusbar(null);
-      showToast(`Synced ${newFromServer.length} snippet(s) from snippets.json`);
-    }
-  } catch { /* offline / dev — no snippets.json yet */ }
-}
 
 // ── Filter chips ───────────────────────────────
 function renderFilterTags() {
@@ -343,9 +411,6 @@ function init() {
   // Load snippets from localStorage
   loadFromStorage();
 
-  // Try to sync any new snippets from snippets.json on server
-  tryImportFromServer();
-
   // New snippet buttons
   document.getElementById('newSnippetBtn').addEventListener('click', () => openModal());
   document.getElementById('emptyNewBtn').addEventListener('click', () => openModal());
@@ -379,8 +444,8 @@ function init() {
     if (e.target === document.getElementById('modalOverlay')) closeModal();
   });
 
-  // Export + Copy JSON (statusbar)
-  document.getElementById('exportBtn').addEventListener('click', exportJson);
+  // Export (Publish) + Copy JSON (statusbar)
+  document.getElementById('exportBtn').addEventListener('click', publishHtml);
   document.getElementById('copyJsonBtn').addEventListener('click', copyJson);
 
   // Deploy panel close
@@ -394,7 +459,7 @@ function init() {
   // Keyboard shortcuts
   document.addEventListener('keydown', e => {
     const inField = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
-    if ((e.ctrlKey||e.metaKey) && e.key === 's') { e.preventDefault(); exportJson(); }
+    if ((e.ctrlKey||e.metaKey) && e.key === 's') { e.preventDefault(); publishHtml(); }
     if ((e.ctrlKey||e.metaKey) && e.key === 'c' && activeId && !inField) {
       e.preventDefault(); document.getElementById('copyBtn').click();
     }

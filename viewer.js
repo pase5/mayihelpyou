@@ -1,7 +1,7 @@
 /* ───────────────────────────────────────────────
    LabVault — viewer.js
-   PUBLIC read-only viewer. Fetches snippets.json.
-   No admin functions. One-click copy (Linux LF).
+   Reads from window.SNIPPETS (baked into HTML).
+   100% offline — no fetch needed.
 ─────────────────────────────────────────────── */
 
 const THEME_KEY  = 'labvault_theme';
@@ -19,7 +19,6 @@ const LANG_COLORS = {
   sql:'#e38c00', html:'#e44b23', other:'#888',
 };
 
-// ── State ──────────────────────────────────────
 let snippets  = [];
 let activeId  = null;
 let activeTag = 'All';
@@ -27,7 +26,9 @@ let activeTag = 'All';
 // ── Theme ──────────────────────────────────────
 function applyTheme(dark) {
   document.documentElement.dataset.theme = dark ? 'dark' : '';
-  document.getElementById('hljs-theme').href = dark ? HLJS_DARK : HLJS_LIGHT;
+  const link = document.getElementById('hljs-theme');
+  if (link) link.href = dark ? HLJS_DARK : HLJS_LIGHT;
+
   const btn = document.getElementById('themeToggle');
   if (btn) btn.textContent = dark ? '☀ Light' : '☽ Dark';
   localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
@@ -39,12 +40,9 @@ function applyTheme(dark) {
 }
 
 // ── Helpers ────────────────────────────────────
-function toLinuxLF(str) {
-  return str.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-}
+function toLinuxLF(str) { return str.replace(/\r\n/g,'\n').replace(/\r/g,'\n'); }
 function escHtml(str) {
-  return String(str)
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;')
     .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 function getAllTags() {
@@ -53,19 +51,19 @@ function getAllTags() {
   return [...tags];
 }
 function buildGutter(code) {
-  const n = (code || '').split('\n').length;
-  return Array.from({length:n}, (_,i) => i+1).join('\n');
+  const n = (code||'').split('\n').length;
+  return Array.from({length:n},(_,i)=>i+1).join('\n');
 }
 
 // ── Toast ──────────────────────────────────────
 let toastTimer = null;
-function showToast(msg, type = 'ok') {
+function showToast(msg, type='ok') {
   const toast = document.getElementById('toast');
   toast.className = `toast show ${type}`;
-  document.getElementById('toast-icon').textContent = type === 'err' ? '✕' : '✓';
+  document.getElementById('toast-icon').textContent = type==='err'?'✕':'✓';
   document.getElementById('toast-msg').textContent  = msg;
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+  toastTimer = setTimeout(()=>toast.classList.remove('show'), 2400);
 }
 
 // ── Copy ───────────────────────────────────────
@@ -73,179 +71,139 @@ function copyCode(code) {
   const clean = toLinuxLF(code);
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(clean)
-      .then(() => showToast('Copied — ready to paste in Linux'))
-      .catch(() => fallbackCopy(clean));
-  } else {
-    fallbackCopy(clean);
-  }
+      .then(()=>showToast('Copied — ready to paste in Linux'))
+      .catch(()=>fallbackCopy(clean));
+  } else { fallbackCopy(clean); }
 }
 function fallbackCopy(text) {
   const ta = document.createElement('textarea');
   ta.value = text;
-  ta.style.cssText = 'position:fixed;top:-9999px;opacity:0';
-  document.body.appendChild(ta);
-  ta.focus(); ta.select();
-  try {
-    document.execCommand('copy');
-    showToast('Copied — ready to paste in Linux');
-  } catch {
-    showToast('Copy failed', 'err');
-  }
+  ta.style.cssText='position:fixed;top:-9999px;opacity:0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); showToast('Copied — ready to paste in Linux'); }
+  catch { showToast('Copy failed','err'); }
   document.body.removeChild(ta);
 }
 
-// ── Render filter chips ─────────────────────────
+// ── Filter chips ───────────────────────────────
 function renderFilterTags() {
   const wrap = document.getElementById('filterTags');
   wrap.innerHTML = '';
   getAllTags().forEach(tag => {
     const chip = document.createElement('span');
-    chip.className = 'filter-chip' + (tag === activeTag ? ' active' : '');
+    chip.className = 'filter-chip'+(tag===activeTag?' active':'');
     chip.textContent = tag;
-    chip.addEventListener('click', () => {
-      activeTag = tag;
-      renderFilterTags();
-      renderList();
-    });
+    chip.addEventListener('click', ()=>{ activeTag=tag; renderFilterTags(); renderList(); });
     wrap.appendChild(chip);
   });
 }
 
-// ── Render sidebar list ─────────────────────────
+// ── Sidebar list ───────────────────────────────
 function renderList() {
   const list   = document.getElementById('snippetList');
-  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const search = (document.getElementById('searchInput').value||'').toLowerCase();
   const filtered = snippets.filter(s => {
-    const matchTag  = activeTag === 'All' || s.tag === activeTag;
+    const matchTag  = activeTag==='All' || s.tag===activeTag;
     const matchText = !search ||
       s.name.toLowerCase().includes(search) ||
-      (s.tag  || '').toLowerCase().includes(search) ||
-      (s.lang || '').toLowerCase().includes(search);
+      (s.tag||'').toLowerCase().includes(search) ||
+      (s.lang||'').toLowerCase().includes(search);
     return matchTag && matchText;
   });
   list.innerHTML = '';
   if (!filtered.length) {
-    list.innerHTML = '<li style="padding:14px 10px;color:#aaa;font-size:.8rem;">No snippets found</li>';
+    list.innerHTML='<li style="padding:14px 10px;color:#aaa;font-size:.8rem;">No snippets found</li>';
     return;
   }
   filtered.forEach(s => {
     const li = document.createElement('li');
-    li.className = 'snippet-item' + (s.id === activeId ? ' active' : '');
+    li.className = 'snippet-item'+(s.id===activeId?' active':'');
     li.innerHTML = `
-      <div class="snippet-lang-dot"
-           style="width:7px;height:7px;border-radius:50%;background:${LANG_COLORS[s.lang]||LANG_COLORS.other};flex-shrink:0"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:${LANG_COLORS[s.lang]||LANG_COLORS.other};flex-shrink:0"></div>
       <div class="snippet-info">
         <div class="snippet-item-name">${escHtml(s.name)}</div>
-        <div class="snippet-item-tag">${escHtml(s.tag || s.lang || '')}</div>
+        <div class="snippet-item-tag">${escHtml(s.tag||s.lang||'')}</div>
       </div>`;
-    li.addEventListener('click', () => selectSnippet(s.id));
+    li.addEventListener('click', ()=>selectSnippet(s.id));
     list.appendChild(li);
   });
 }
 
-// ── Select / display snippet ───────────────────
+// ── Select + display snippet ───────────────────
 function selectSnippet(id) {
   activeId = id;
-  const s = snippets.find(x => x.id === id);
+  const s = snippets.find(x=>x.id===id);
   if (!s) return;
 
-  document.getElementById('loadingState').style.display  = 'none';
-  document.getElementById('snippetView').style.display   = 'flex';
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('snippetView').style.display  = 'flex';
 
   document.getElementById('viewTitle').textContent = s.name;
-  document.getElementById('viewLang').textContent  = (LANG_DISPLAY[s.lang] || 'Plain Text').toUpperCase();
+  document.getElementById('viewLang').textContent  = (LANG_DISPLAY[s.lang]||'Plain Text').toUpperCase();
 
   const tagEl = document.getElementById('viewTag');
-  tagEl.textContent  = s.tag || '';
-  tagEl.style.display = s.tag ? '' : 'none';
+  tagEl.textContent = s.tag||''; tagEl.style.display = s.tag?'':'none';
 
   const descEl = document.getElementById('viewDesc');
-  descEl.textContent   = s.desc || '';
-  descEl.style.display = s.desc ? '' : 'none';
+  descEl.textContent = s.desc||''; descEl.style.display = s.desc?'':'none';
 
   const codeEl = document.getElementById('codeDisplay');
-  codeEl.className    = `code-content language-${s.lang || 'plaintext'}`;
-  codeEl.textContent  = s.code || '';
+  codeEl.className   = `code-content language-${s.lang||'plaintext'}`;
+  codeEl.textContent = s.code||'';
   hljs.highlightElement(codeEl);
 
   document.getElementById('lineGutter').textContent = buildGutter(s.code);
 
-  // Statusbar
-  document.getElementById('sbFileType').textContent    = LANG_DISPLAY[s.lang] || 'Plain Text';
-  document.getElementById('sbLines').textContent       = `Ln ${(s.code||'').split('\n').length}`;
+  document.getElementById('sbFileType').textContent     = LANG_DISPLAY[s.lang]||'Plain Text';
+  document.getElementById('sbLines').textContent        = `Ln ${(s.code||'').split('\n').length}`;
   document.getElementById('sbSnippetCount').textContent = `${snippets.length} snippet${snippets.length!==1?'s':''}`;
-  document.getElementById('tbDocTitle').textContent    = s.name + (s.tag ? ` — ${s.tag}` : '');
-
+  document.getElementById('tbDocTitle').textContent     = s.name+(s.tag?` — ${s.tag}`:'');
   renderList();
-}
-
-// ── Load snippets from JSON ────────────────────
-async function loadSnippets() {
-  const msgEl    = document.getElementById('loadingMsg');
-  const subMsgEl = document.getElementById('loadingSubMsg');
-
-  try {
-    const res = await fetch('./snippets.json?cachebust=' + Date.now());
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    snippets = await res.json();
-
-    if (!Array.isArray(snippets)) snippets = [];
-
-    if (snippets.length === 0) {
-      msgEl.textContent    = 'No snippets yet';
-      subMsgEl.innerHTML   = 'Go to <a href="admin.html" style="color:var(--btn-prim)">Admin</a> to add your first snippet.';
-      document.getElementById('sbSnippetCount').textContent = '0 snippets';
-      return;
-    }
-
-    renderFilterTags();
-    renderList();
-    document.getElementById('sbSnippetCount').textContent = `${snippets.length} snippet${snippets.length!==1?'s':''}`;
-    selectSnippet(snippets[0].id);
-
-  } catch (err) {
-    msgEl.textContent    = 'Could not load snippets';
-    subMsgEl.innerHTML   = `<span style="color:var(--danger)">${err.message}</span><br><br>Make sure <code>snippets.json</code> exists in the same folder.`;
-    console.error('LabVault: failed to load snippets.json', err);
-  }
 }
 
 // ── Init ───────────────────────────────────────
 function init() {
-  // Theme
-  applyTheme(localStorage.getItem(THEME_KEY) === 'dark');
-  document.getElementById('themeToggle').addEventListener('click', () => {
-    applyTheme(document.documentElement.dataset.theme !== 'dark');
-  });
+  applyTheme(localStorage.getItem(THEME_KEY)==='dark');
+  const toggle = document.getElementById('themeToggle');
+  if (toggle) {
+    toggle.addEventListener('click', ()=>{
+      applyTheme(document.documentElement.dataset.theme!=='dark');
+    });
+  }
+  const search = document.getElementById('searchInput');
+  if (search) search.addEventListener('input', renderList);
 
-  // Search
-  document.getElementById('searchInput').addEventListener('input', renderList);
-
-  // Copy button
   const copyBtn = document.getElementById('copyBtn');
-  copyBtn.addEventListener('click', () => {
-    const s = snippets.find(x => x.id === activeId);
+  copyBtn.addEventListener('click', ()=>{
+    const s = snippets.find(x=>x.id===activeId);
     if (!s) return;
     copyCode(s.code);
-    copyBtn.classList.add('copied');
-    copyBtn.textContent = '✓ Copied';
-    setTimeout(() => {
-      copyBtn.classList.remove('copied');
-      copyBtn.textContent = '⎘ Copy';
-    }, 1800);
+    copyBtn.classList.add('copied'); copyBtn.textContent='✓ Copied';
+    setTimeout(()=>{ copyBtn.classList.remove('copied'); copyBtn.textContent='⎘ Copy'; }, 1800);
   });
 
-  // Keyboard shortcut Ctrl+C
   document.addEventListener('keydown', e => {
     const inField = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
-    if ((e.ctrlKey||e.metaKey) && e.key==='c' && activeId && !inField) {
-      e.preventDefault();
-      document.getElementById('copyBtn').click();
+    if ((e.ctrlKey||e.metaKey)&&e.key==='c'&&activeId&&!inField){
+      e.preventDefault(); document.getElementById('copyBtn').click();
     }
   });
 
-  // Load data
-  loadSnippets();
+  // ── Load data from embedded window.SNIPPETS ──
+  if (window.SNIPPETS && Array.isArray(window.SNIPPETS) && window.SNIPPETS.length > 0) {
+    snippets = window.SNIPPETS;
+    document.getElementById('sbSnippetCount').textContent = `${snippets.length} snippet${snippets.length!==1?'s':''}`;
+    renderFilterTags();
+    renderList();
+    selectSnippet(snippets[0].id);
+  } else {
+    // No snippets yet — show helpful message
+    const msgEl    = document.getElementById('loadingMsg');
+    const subMsgEl = document.getElementById('loadingSubMsg');
+    msgEl.textContent   = 'No snippets yet';
+    subMsgEl.innerHTML  = 'Open <a href="admin.html" style="color:var(--btn-prim);font-weight:600">admin.html</a> → add snippets → click <strong>🚀 Publish index.html</strong>.';
+    document.getElementById('sbSnippetCount').textContent = '0 snippets';
+  }
 }
 
 document.addEventListener('DOMContentLoaded', init);
