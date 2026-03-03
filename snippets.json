@@ -142,5 +142,32 @@
     "desc": "Simple UDP Server for receiving and acknowledging data",
     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <sys/types.h>\n#include <arpa/inet.h>\n#include <ctype.h>\nvoid main()\n{\n char *ip = \"127.0.0.1\";\n int port = 5566;\n int sockfd;\n struct sockaddr_in server_addr, client_addr;\n char buffer[1024];\n socklen_t addr_size;\n int n;\n sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n if(sockfd < 0)\n {\n perror(\"[-] Socket error\");\n exit(1);\n }\n memset(&server_addr, '\\0',\nsizeof(server_addr));\n server_addr.sin_family = AF_INET;\n server_addr.sin_port = htons(port);\n server_addr.sin_addr.s_addr = inet_addr(ip);\n n = bind(sockfd, (struct sockaddr\n*)&server_addr, sizeof(server_addr));\n if(n < 0)\n {\n perror(\"[+] Bind error\");\n exit(1);\n }\n bzero(buffer, 1024);\n addr_size = sizeof(client_addr);\n recvfrom(sockfd, buffer, 1024, 0, (struct\nsockaddr *)&client_addr, &addr_size);\n printf(\"[+] Data from client: %s\\n\", buffer);\n strcpy(buffer, \"Data successfully received.\");\n printf(\"(Server) Data to client: %s\\n\", buffer);\n sendto(sockfd, buffer, 1024, 0, (struct\nsockaddr *)&client_addr, sizeof(client_addr));\n}",
     "created": 1772539000014
+  },
+  {
+    "id": "code_15",
+    "name": "SMTP Server",
+    "lang": "c",
+    "tag": "Networking",
+    "desc": "Implementation of SMTP Protocol (Server side)",
+    "code": "// smtp_server_lab.c\n#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n#include <unistd.h>\n#include <arpa/inet.h>\n\n#define PORT 2525\n#define SIZE 1024\n\nint main() {\n    int server_sock, client_sock;\n    struct sockaddr_in server, client;\n    socklen_t len = sizeof(client);\n    char buffer[SIZE];\n\n    server_sock = socket(AF_INET, SOCK_STREAM, 0);\n\n    server.sin_family = AF_INET;\n    server.sin_port = htons(PORT);\n    server.sin_addr.s_addr = INADDR_ANY;\n\n    bind(server_sock, (struct sockaddr*)&server, sizeof(server));\n    listen(server_sock, 1);\n\n    printf(\"SMTP Server Running on Port %d...\\n\", PORT);\n\n    client_sock = accept(server_sock, (struct sockaddr*)&client, &len);\n\n    // Send Greeting\n    strcpy(buffer, \"220 Simple SMTP Server Ready\\r\\n\");\n    send(client_sock, buffer, strlen(buffer), 0);\n\n    while (1) {\n        memset(buffer, 0, SIZE);\n        recv(client_sock, buffer, SIZE, 0);\n        printf(\"Client: %s\", buffer);\n\n        if (strncmp(buffer, \"HELO\", 4) == 0)\n            strcpy(buffer, \"250 Hello\\r\\n\");\n\n        else if (strncmp(buffer, \"MAIL FROM\", 9) == 0)\n            strcpy(buffer, \"250 OK\\r\\n\");\n\n        else if (strncmp(buffer, \"RCPT TO\", 7) == 0)\n            strcpy(buffer, \"250 OK\\r\\n\");\n\n        else if (strncmp(buffer, \"DATA\", 4) == 0)\n            strcpy(buffer, \"354 End with .\\r\\n\");\n\n        else if (strcmp(buffer, \".\\r\\n\") == 0)\n            strcpy(buffer, \"250 Message Received\\r\\n\");\n\n        else if (strncmp(buffer, \"QUIT\", 4) == 0) {\n            strcpy(buffer, \"221 Bye\\r\\n\");\n            send(client_sock, buffer, strlen(buffer), 0);\n            break;\n        }\n        else\n            strcpy(buffer, \"500 Invalid Command\\r\\n\");\n\n        send(client_sock, buffer, strlen(buffer), 0);\n    }\n\n    close(client_sock);\n    close(server_sock);\n    return 0;\n}",
+    "created": 1772539000015
+  },
+  {
+    "id": "code_16",
+    "name": "TCP Client",
+    "lang": "c",
+    "tag": "Networking",
+    "desc": "Simple TCP Client for sending and receiving data",
+    "code": "// tcp_client.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n\n#define PORT 8080\n#define SIZE 1024\n\nint main() {\n\n    int sock;\n    struct sockaddr_in server_addr;\n    char buffer[SIZE];\n\n    // Create socket\n    sock = socket(AF_INET, SOCK_STREAM, 0);\n\n    server_addr.sin_family = AF_INET;\n    server_addr.sin_port = htons(PORT);\n    server_addr.sin_addr.s_addr =\n        inet_addr(\"127.0.0.1\");\n\n    // Connect to server\n    connect(sock,\n            (struct sockaddr*)&server_addr,\n            sizeof(server_addr));\n\n    // Send message\n    strcpy(buffer, \"Hello from Client\");\n    send(sock, buffer, SIZE, 0);\n\n    // Receive reply\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server says: %s\\n\", buffer);\n\n    close(sock);\n\n    return 0;\n}",
+    "created": 1772539000016
+  },
+  {
+    "id": "code_17",
+    "name": "TCP Server",
+    "lang": "c",
+    "tag": "Networking",
+    "desc": "Simple TCP Server for receiving and acknowledging data",
+    "code": "// tcp_server.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n\n#define PORT 8080\n#define SIZE 1024\n\nint main() {\n\n    int server_fd, new_socket;\n    struct sockaddr_in address;\n    char buffer[SIZE];\n    int addrlen = sizeof(address);\n\n    // Create socket\n    server_fd = socket(AF_INET, SOCK_STREAM, 0);\n\n    address.sin_family = AF_INET;\n    address.sin_addr.s_addr = INADDR_ANY;\n    address.sin_port = htons(PORT);\n\n    // Bind\n    bind(server_fd, (struct sockaddr*)&address,\n         sizeof(address));\n\n    // Listen\n    listen(server_fd, 5);\n\n    printf(\"TCP Server Started...\\n\");\n\n    // Accept connection\n    new_socket = accept(server_fd,\n                        (struct sockaddr*)&address,\n                        (socklen_t*)&addrlen);\n\n    // Receive message\n    recv(new_socket, buffer, SIZE, 0);\n    printf(\"Client says: %s\\n\", buffer);\n\n    // Send reply\n    strcpy(buffer, \"Hello from Server\");\n    send(new_socket, buffer, SIZE, 0);\n\n    close(new_socket);\n    close(server_fd);\n\n    return 0;\n}",
+    "created": 1772539000017
   }
 ]
