@@ -134,16 +134,21 @@ function publishHtml() {
   <link href="https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" />
   <link rel="stylesheet" href="style.css" />
-  <!-- Snippets baked in at publish time -->
   <script>window.SNIPPETS = ${jsonData};<\/script>
 </head>
 <body>
   <div id="toast" class="toast"><span id="toast-icon">✓</span><span id="toast-msg">Copied!</span></div>
   <header class="titlebar">
-    <span class="tb-app-name" style="font-weight:700;color:#ccc;font-size:.9rem;">⌬ LabVault</span>
+    <div class="tb-app-name">
+      <button class="sidebar-toggle-btn" id="sidebarToggle" title="Toggle Sidebar">≡</button>
+      <span>⌬ LabVault</span>
+    </div>
     <button class="theme-toggle" id="themeToggle">☽ Dark</button>
     <div class="tb-doc-title" id="tbDocTitle">Lab Code Viewer</div>
     <div class="tb-win-controls">
+      <a href="admin.html" class="admin-link" title="Go to Admin page">⚙ Admin</a>
+    </div>
+    <div class="tb-win-controls" style="margin-left:4px">
       <button class="win-btn win-close"></button>
       <button class="win-btn win-min"></button>
       <button class="win-btn win-max"></button>
@@ -265,24 +270,27 @@ function renderList() {
       (s.lang || '').toLowerCase().includes(search);
     return matchTag && matchText;
   });
+
   list.innerHTML = '';
   if (!filtered.length) {
     list.innerHTML = '<li style="padding:14px 10px;color:#aaa;font-size:.8rem;">No snippets found</li>';
     return;
   }
+
+  const fragment = document.createDocumentFragment();
   filtered.forEach(s => {
     const li = document.createElement('li');
     li.className = 'snippet-item' + (s.id === activeId ? ' active' : '');
     li.innerHTML = `
-      <div class="snippet-lang-dot"
-           style="width:7px;height:7px;border-radius:50%;background:${LANG_COLORS[s.lang]||LANG_COLORS.other};flex-shrink:0"></div>
+      <div class="snippet-lang-dot" style="background:${LANG_COLORS[s.lang]||LANG_COLORS.other}"></div>
       <div class="snippet-info">
         <div class="snippet-item-name">${escHtml(s.name)}</div>
         <div class="snippet-item-tag">${escHtml(s.tag || s.lang || '')}</div>
       </div>`;
     li.addEventListener('click', () => selectSnippet(s.id));
-    list.appendChild(li);
+    fragment.appendChild(li);
   });
+  list.appendChild(fragment);
 }
 
 // ── Statusbar ──────────────────────────────────
@@ -466,6 +474,21 @@ function init() {
     if (e.key === 'Escape') closeModal();
     if ((e.key === 'n' || e.key === 'N') && !inField) openModal();
   });
+
+  // ── Sidebar Toggle ──
+  const sidebar = document.getElementById('sidebar');
+  const toggleBtn = document.getElementById('sidebarToggle');
+  const SIDEBAR_STATE_KEY = 'labvault_sidebar_collapsed';
+
+  if (toggleBtn && sidebar) {
+    if (localStorage.getItem(SIDEBAR_STATE_KEY) === 'true') {
+      sidebar.classList.add('collapsed');
+    }
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+      localStorage.setItem(SIDEBAR_STATE_KEY, sidebar.classList.contains('collapsed'));
+    });
+  }
 
   // Initial render
   renderFilterTags();

@@ -99,6 +99,7 @@ function renderFilterTags() {
 }
 
 // ── Sidebar list ───────────────────────────────
+// ── Sidebar list ───────────────────────────────
 function renderList() {
   const list   = document.getElementById('snippetList');
   const search = (document.getElementById('searchInput').value||'').toLowerCase();
@@ -110,23 +111,27 @@ function renderList() {
       (s.lang||'').toLowerCase().includes(search);
     return matchTag && matchText;
   });
+
   list.innerHTML = '';
   if (!filtered.length) {
     list.innerHTML='<li style="padding:14px 10px;color:#aaa;font-size:.8rem;">No snippets found</li>';
     return;
   }
+
+  const fragment = document.createDocumentFragment();
   filtered.forEach(s => {
     const li = document.createElement('li');
     li.className = 'snippet-item'+(s.id===activeId?' active':'');
     li.innerHTML = `
-      <div style="width:7px;height:7px;border-radius:50%;background:${LANG_COLORS[s.lang]||LANG_COLORS.other};flex-shrink:0"></div>
+      <div class="snippet-lang-dot" style="background:${LANG_COLORS[s.lang]||LANG_COLORS.other}"></div>
       <div class="snippet-info">
         <div class="snippet-item-name">${escHtml(s.name)}</div>
         <div class="snippet-item-tag">${escHtml(s.tag||s.lang||'')}</div>
       </div>`;
     li.addEventListener('click', ()=>selectSnippet(s.id));
-    list.appendChild(li);
+    fragment.appendChild(li);
   });
+  list.appendChild(fragment);
 }
 
 // ── Select + display snippet ───────────────────
@@ -189,6 +194,23 @@ function init() {
     }
   });
 
+  // ── Sidebar Toggle ──
+  const sidebar = document.getElementById('sidebar');
+  const toggleBtn = document.getElementById('sidebarToggle');
+  const SIDEBAR_STATE_KEY = 'labvault_sidebar_collapsed';
+
+  if (toggleBtn && sidebar) {
+    // Restore state
+    if (localStorage.getItem(SIDEBAR_STATE_KEY) === 'true') {
+      sidebar.classList.add('collapsed');
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+      localStorage.setItem(SIDEBAR_STATE_KEY, sidebar.classList.contains('collapsed'));
+    });
+  }
+
   // ── Load data from embedded window.SNIPPETS ──
   if (window.SNIPPETS && Array.isArray(window.SNIPPETS) && window.SNIPPETS.length > 0) {
     snippets = window.SNIPPETS;
@@ -200,9 +222,10 @@ function init() {
     // No snippets yet — show helpful message
     const msgEl    = document.getElementById('loadingMsg');
     const subMsgEl = document.getElementById('loadingSubMsg');
-    msgEl.textContent   = 'No snippets yet';
-    subMsgEl.innerHTML  = 'Open <a href="admin.html" style="color:var(--btn-prim);font-weight:600">admin.html</a> → add snippets → click <strong>🚀 Publish index.html</strong>.';
-    document.getElementById('sbSnippetCount').textContent = '0 snippets';
+    if (msgEl) msgEl.textContent   = 'No snippets yet';
+    if (subMsgEl) subMsgEl.innerHTML  = 'Open <a href="admin.html" style="color:var(--btn-prim);font-weight:600">admin.html</a> → add snippets → click <strong>🚀 Publish index.html</strong>.';
+    const countEl = document.getElementById('sbSnippetCount');
+    if (countEl) countEl.textContent = '0 snippets';
   }
 }
 

@@ -121,10 +121,33 @@ body {
 }
 
 .tb-app-name {
-  font-size: 0.85rem;
-  font-weight: 400;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ccc;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-toggle-btn {
+  background: transparent;
+  border: none;
   color: #aaa;
-  margin-right: 4px;
+  font-size: 1.15rem;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--trans);
+  opacity: 0.8;
+}
+
+.sidebar-toggle-btn:hover {
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  opacity: 1;
 }
 
 .tb-open-btn, .tb-save-btn {
@@ -187,9 +210,15 @@ body {
   flex-direction: column;
   flex-shrink: 0;
   overflow: hidden;
-  transition: width var(--trans);
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+  z-index: 5;
 }
-.sidebar.collapsed { width: 0; }
+
+.sidebar.collapsed {
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 
 .sidebar-top {
   padding: 8px 8px 4px;
