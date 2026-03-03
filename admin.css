@@ -1,0 +1,126 @@
+/* ─── admin.css — Admin-specific styles ────────── */
+
+/* Admin link in titlebar */
+.admin-link {
+  color: var(--titlebar-text);
+  text-decoration: none;
+  background: var(--headerbar2);
+  border: 1px solid #555;
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  font-family: var(--ui-font);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  transition: background var(--trans);
+}
+.admin-link:hover { background: #444; }
+
+/* Admin statusbar — taller to fit export buttons */
+.admin-statusbar {
+  height: 32px !important;
+  gap: 10px;
+}
+
+/* Export button — green, prominent */
+.export-btn {
+  background: var(--green-ok);
+  border: 1px solid #1a8a50;
+  color: #fff;
+  padding: 3px 14px;
+  border-radius: var(--radius);
+  font-family: var(--ui-font);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--trans), transform .1s ease;
+}
+.export-btn:hover { background: #229954; transform: translateY(-1px); }
+.export-btn:active { transform: translateY(0); }
+
+/* Copy JSON button */
+.copy-json-btn {
+  background: transparent;
+  border: 1px solid var(--statusbar-sep);
+  color: var(--statusbar-text);
+  padding: 3px 10px;
+  border-radius: var(--radius);
+  font-family: var(--ui-font);
+  font-size: 0.72rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--trans);
+}
+.copy-json-btn:hover { background: rgba(255,255,255,.15); }
+
+/* ─── Deploy Panel ─────────────────────────────── */
+.deploy-panel {
+  position: fixed;
+  bottom: 38px;
+  right: 16px;
+  width: 380px;
+  background: var(--editor-bg);
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.22);
+  z-index: 150;
+  overflow: hidden;
+  animation: slideUp .2s ease both;
+}
+
+.deploy-panel-inner {
+  padding: 16px 18px;
+}
+
+.deploy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 0.88rem;
+  color: var(--editor-text);
+}
+
+.deploy-close {
+  background: transparent;
+  border: none;
+  color: var(--editor-linum);
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: color var(--trans);
+}
+.deploy-close:hover { color: var(--danger); }
+
+.deploy-steps {
+  padding-left: 18px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--editor-text);
+  line-height: 1.5;
+}
+
+.deploy-code {
+  background: var(--gutter-bg);
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  margin: 6px 0 0 0;
+  color: var(--editor-text);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.deploy-note {
+  margin-top: 12px;
+  font-size: 0.78rem;
+  color: var(--editor-linum);
+}
+.deploy-note a { color: var(--btn-prim); }
+
+/* ─── Yellow admin accent on titlebar app name ── */
+[data-theme="dark"] .admin-link { color: #ddd; }

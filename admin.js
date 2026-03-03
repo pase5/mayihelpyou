@@ -1,0 +1,413 @@
+/* ───────────────────────────────────────────────
+   LabVault — admin.js
+   Admin-only CRUD. Saves to localStorage.
+   Export button downloads snippets.json to commit.
+─────────────────────────────────────────────── */
+
+const STORAGE_KEY = 'labvault_snippets';
+const THEME_KEY   = 'labvault_theme';
+const HLJS_LIGHT  = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css';
+const HLJS_DARK   = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css';
+
+const LANG_DISPLAY = {
+  python:'Python', c:'C', cpp:'C++', java:'Java',
+  bash:'Bash / Shell', javascript:'JavaScript',
+  sql:'SQL', html:'HTML', other:'Plain Text',
+};
+const LANG_COLORS = {
+  python:'#3572A5', c:'#555599', cpp:'#f34b7d',
+  java:'#b07219', bash:'#27ae60', javascript:'#e8c329',
+  sql:'#e38c00', html:'#e44b23', other:'#888',
+};
+
+// ── State ──────────────────────────────────────
+let snippets  = [];
+let activeId  = null;
+let editingId = null;
+let activeTag = 'All';
+
+// ── Theme ──────────────────────────────────────
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : '';
+  document.getElementById('hljs-theme').href = dark ? HLJS_DARK : HLJS_LIGHT;
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = dark ? '☀ Light' : '☽ Dark';
+  localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+  const codeEl = document.getElementById('codeDisplay');
+  if (codeEl && codeEl.textContent.trim()) {
+    codeEl.removeAttribute('data-highlighted');
+    hljs.highlightElement(codeEl);
+  }
+}
+
+// ── Helpers ────────────────────────────────────
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+function toLinuxLF(str) {
+  return str.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function getAllTags() {
+  const tags = new Set(['All']);
+  snippets.forEach(s => s.tag && tags.add(s.tag));
+  return [...tags];
+}
+function buildGutter(code) {
+  const n = (code || '').split('\n').length;
+  return Array.from({length:n}, (_,i) => i+1).join('\n');
+}
+
+// ── Persist ─────────────────────────────────────
+function loadFromStorage() {
+  try { snippets = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { snippets = []; }
+}
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(snippets));
+  updateUnsavedBadge();
+}
+
+// Tracks whether local storage differs from what's been exported
+let unsavedExport = false;
+function updateUnsavedBadge() {
+  unsavedExport = true;
+  const btn = document.getElementById('exportBtn');
+  if (btn && !btn.textContent.includes('*'))
+    btn.textContent = '⬇ Export snippets.json *';
+}
+function clearUnsavedBadge() {
+  unsavedExport = false;
+  const btn = document.getElementById('exportBtn');
+  if (btn) btn.textContent = '⬇ Export snippets.json';
+}
+
+// ── Toast ──────────────────────────────────────
+let toastTimer = null;
+function showToast(msg, type = 'ok') {
+  const toast = document.getElementById('toast');
+  toast.className = `toast show ${type}`;
+  document.getElementById('toast-icon').textContent = type === 'err' ? '✕' : '✓';
+  document.getElementById('toast-msg').textContent  = msg;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+}
+
+// ── Copy code ──────────────────────────────────
+function copyCode(code) {
+  const clean = toLinuxLF(code);
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(clean)
+      .then(() => showToast('Copied — ready to paste in Linux'))
+      .catch(() => fallbackCopy(clean));
+  } else {
+    fallbackCopy(clean);
+  }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:-9999px;opacity:0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); showToast('Copied'); }
+  catch { showToast('Copy failed', 'err'); }
+  document.body.removeChild(ta);
+}
+
+// ── Export snippets.json ───────────────────────
+function exportJson() {
+  const json = JSON.stringify(snippets, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'snippets.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  clearUnsavedBadge();
+  showToast('snippets.json downloaded — now git push!');
+
+  // Show deploy guide
+  document.getElementById('deployPanel').style.display = 'block';
+}
+
+// ── Copy raw JSON ──────────────────────────────
+function copyJson() {
+  const json = JSON.stringify(snippets, null, 2);
+  copyCode(json);
+  showToast('JSON copied to clipboard');
+}
+
+// ── Import snippets.json (sync from server) ────
+async function tryImportFromServer() {
+  try {
+    const res = await fetch('./snippets.json?t=' + Date.now());
+    if (!res.ok) return;
+    const serverData = await res.json();
+    if (!Array.isArray(serverData) || serverData.length === 0) return;
+
+    // Merge: server snippets + local (local wins on id conflict)
+    const localIds = new Set(snippets.map(s => s.id));
+    const newFromServer = serverData.filter(s => !localIds.has(s.id));
+    if (newFromServer.length > 0) {
+      snippets = [...snippets, ...newFromServer];
+      saveToStorage();
+      clearUnsavedBadge();
+      renderFilterTags();
+      renderList();
+      updateStatusbar(null);
+      showToast(`Synced ${newFromServer.length} snippet(s) from snippets.json`);
+    }
+  } catch { /* offline / dev — no snippets.json yet */ }
+}
+
+// ── Filter chips ───────────────────────────────
+function renderFilterTags() {
+  const wrap = document.getElementById('filterTags');
+  wrap.innerHTML = '';
+  getAllTags().forEach(tag => {
+    const chip = document.createElement('span');
+    chip.className = 'filter-chip' + (tag === activeTag ? ' active' : '');
+    chip.textContent = tag;
+    chip.addEventListener('click', () => {
+      activeTag = tag;
+      renderFilterTags();
+      renderList();
+    });
+    wrap.appendChild(chip);
+  });
+}
+
+// ── Sidebar list ───────────────────────────────
+function renderList() {
+  const list   = document.getElementById('snippetList');
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const filtered = snippets.filter(s => {
+    const matchTag  = activeTag === 'All' || s.tag === activeTag;
+    const matchText = !search ||
+      s.name.toLowerCase().includes(search) ||
+      (s.tag  || '').toLowerCase().includes(search) ||
+      (s.lang || '').toLowerCase().includes(search);
+    return matchTag && matchText;
+  });
+  list.innerHTML = '';
+  if (!filtered.length) {
+    list.innerHTML = '<li style="padding:14px 10px;color:#aaa;font-size:.8rem;">No snippets found</li>';
+    return;
+  }
+  filtered.forEach(s => {
+    const li = document.createElement('li');
+    li.className = 'snippet-item' + (s.id === activeId ? ' active' : '');
+    li.innerHTML = `
+      <div class="snippet-lang-dot"
+           style="width:7px;height:7px;border-radius:50%;background:${LANG_COLORS[s.lang]||LANG_COLORS.other};flex-shrink:0"></div>
+      <div class="snippet-info">
+        <div class="snippet-item-name">${escHtml(s.name)}</div>
+        <div class="snippet-item-tag">${escHtml(s.tag || s.lang || '')}</div>
+      </div>`;
+    li.addEventListener('click', () => selectSnippet(s.id));
+    list.appendChild(li);
+  });
+}
+
+// ── Statusbar ──────────────────────────────────
+function updateStatusbar(snippet) {
+  document.getElementById('sbFileType').textContent    = snippet ? (LANG_DISPLAY[snippet.lang] || 'Plain Text') : 'Plain Text';
+  document.getElementById('sbLines').textContent       = snippet ? `Ln ${(snippet.code||'').split('\n').length}` : 'Ln 1';
+  document.getElementById('sbSnippetCount').textContent = `${snippets.length} snippet${snippets.length!==1?'s':''}`;
+  document.getElementById('tbDocTitle').textContent    = snippet
+    ? snippet.name + (snippet.tag ? ` — ${snippet.tag}` : '')
+    : 'LabVault — Admin Panel';
+}
+
+// ── Select / display snippet ───────────────────
+function selectSnippet(id) {
+  activeId = id;
+  const s = snippets.find(x => x.id === id);
+  if (!s) return;
+
+  document.getElementById('emptyState').style.display  = 'none';
+  document.getElementById('snippetView').style.display = 'flex';
+
+  document.getElementById('viewTitle').textContent = s.name;
+  document.getElementById('viewLang').textContent  = (LANG_DISPLAY[s.lang] || 'Plain Text').toUpperCase();
+
+  const tagEl = document.getElementById('viewTag');
+  tagEl.textContent  = s.tag || '';
+  tagEl.style.display = s.tag ? '' : 'none';
+
+  const descEl = document.getElementById('viewDesc');
+  descEl.textContent   = s.desc || '';
+  descEl.style.display = s.desc ? '' : 'none';
+
+  const codeEl = document.getElementById('codeDisplay');
+  codeEl.className    = `code-content language-${s.lang || 'plaintext'}`;
+  codeEl.textContent  = s.code || '';
+  hljs.highlightElement(codeEl);
+
+  document.getElementById('lineGutter').textContent = buildGutter(s.code);
+  updateStatusbar(s);
+  renderList();
+}
+
+function clearView() {
+  activeId = null;
+  document.getElementById('emptyState').style.display  = 'flex';
+  document.getElementById('snippetView').style.display = 'none';
+  updateStatusbar(null);
+}
+
+// ── CRUD Modal ─────────────────────────────────
+function openModal(id = null) {
+  editingId = id;
+  document.getElementById('modalTitle').textContent = id ? 'Edit Snippet' : 'New Snippet';
+  if (id) {
+    const s = snippets.find(x => x.id === id);
+    document.getElementById('snippetName').value = s.name  || '';
+    document.getElementById('snippetLang').value = s.lang  || 'python';
+    document.getElementById('snippetTag').value  = s.tag   || '';
+    document.getElementById('snippetDesc').value = s.desc  || '';
+    document.getElementById('snippetCode').value = s.code  || '';
+  } else {
+    document.getElementById('snippetName').value = '';
+    document.getElementById('snippetLang').value = 'python';
+    document.getElementById('snippetTag').value  = '';
+    document.getElementById('snippetDesc').value = '';
+    document.getElementById('snippetCode').value = '';
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('snippetName').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null;
+}
+
+function saveSnippet() {
+  const name = document.getElementById('snippetName').value.trim();
+  const code = document.getElementById('snippetCode').value;
+  if (!name) { showToast('Please give the snippet a title', 'err'); return; }
+  if (!code.trim()) { showToast('Please paste some code', 'err'); return; }
+
+  const entry = {
+    id:      editingId || uid(),
+    name,
+    lang:    document.getElementById('snippetLang').value,
+    tag:     document.getElementById('snippetTag').value.trim(),
+    desc:    document.getElementById('snippetDesc').value.trim(),
+    code:    toLinuxLF(code),
+    created: Date.now(),
+  };
+
+  if (editingId) {
+    const idx = snippets.findIndex(x => x.id === editingId);
+    if (idx > -1) snippets[idx] = entry;
+  } else {
+    snippets.unshift(entry);
+  }
+
+  saveToStorage();
+  renderFilterTags();
+  renderList();
+  closeModal();
+  selectSnippet(entry.id);
+  showToast(editingId ? 'Snippet updated ✓ — remember to Export + push' : 'Snippet saved ✓ — remember to Export + push');
+}
+
+function deleteSnippet(id) {
+  if (!confirm('Delete this snippet?')) return;
+  snippets = snippets.filter(s => s.id !== id);
+  saveToStorage();
+  renderFilterTags();
+  clearView();
+  renderList();
+  showToast('Snippet deleted — remember to Export + push');
+}
+
+// ── Init ───────────────────────────────────────
+function init() {
+  // Theme
+  applyTheme(localStorage.getItem(THEME_KEY) === 'dark');
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme !== 'dark');
+  });
+
+  // Load snippets from localStorage
+  loadFromStorage();
+
+  // Try to sync any new snippets from snippets.json on server
+  tryImportFromServer();
+
+  // New snippet buttons
+  document.getElementById('newSnippetBtn').addEventListener('click', () => openModal());
+  document.getElementById('emptyNewBtn').addEventListener('click', () => openModal());
+
+  // Titlebar Save → edit current
+  document.getElementById('tbSaveBtn').addEventListener('click', () => {
+    if (activeId) openModal(activeId);
+    else openModal();
+  });
+
+  // Edit / Delete
+  document.getElementById('editBtn').addEventListener('click', () => { if (activeId) openModal(activeId); });
+  document.getElementById('deleteBtn').addEventListener('click', () => { if (activeId) deleteSnippet(activeId); });
+
+  // Copy
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.addEventListener('click', () => {
+    const s = snippets.find(x => x.id === activeId);
+    if (!s) return;
+    copyCode(s.code);
+    copyBtn.classList.add('copied');
+    copyBtn.textContent = '✓ Copied';
+    setTimeout(() => { copyBtn.classList.remove('copied'); copyBtn.textContent = '⎘ Copy'; }, 1800);
+  });
+
+  // Modal
+  document.getElementById('closeModal').addEventListener('click', closeModal);
+  document.getElementById('cancelModal').addEventListener('click', closeModal);
+  document.getElementById('saveSnippet').addEventListener('click', saveSnippet);
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  });
+
+  // Export + Copy JSON (statusbar)
+  document.getElementById('exportBtn').addEventListener('click', exportJson);
+  document.getElementById('copyJsonBtn').addEventListener('click', copyJson);
+
+  // Deploy panel close
+  document.getElementById('deployClose').addEventListener('click', () => {
+    document.getElementById('deployPanel').style.display = 'none';
+  });
+
+  // Search
+  document.getElementById('searchInput').addEventListener('input', renderList);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    const inField = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
+    if ((e.ctrlKey||e.metaKey) && e.key === 's') { e.preventDefault(); exportJson(); }
+    if ((e.ctrlKey||e.metaKey) && e.key === 'c' && activeId && !inField) {
+      e.preventDefault(); document.getElementById('copyBtn').click();
+    }
+    if (e.key === 'Escape') closeModal();
+    if ((e.key === 'n' || e.key === 'N') && !inField) openModal();
+  });
+
+  // Initial render
+  renderFilterTags();
+  renderList();
+  updateStatusbar(null);
+
+  if (snippets.length > 0) selectSnippet(snippets[0].id);
+}
+
+document.addEventListener('DOMContentLoaded', init);

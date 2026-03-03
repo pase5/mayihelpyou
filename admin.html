@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabVault — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">
+    <span id="toast-icon">✓</span>
+    <span id="toast-msg">Done</span>
+  </div>
+
+  <!-- ── GNOME Titlebar ── -->
+  <header class="titlebar">
+    <span class="tb-app-name" style="font-weight:700;color:#f5c518;font-size:.9rem;">⚙ Admin</span>
+    <button class="tb-save-btn" id="tbSaveBtn">Save</button>
+    <button class="theme-toggle" id="themeToggle">☽ Dark</button>
+    <div class="tb-doc-title" id="tbDocTitle">LabVault — Admin Panel</div>
+    <div class="tb-win-controls">
+      <a href="index.html" class="admin-link" title="Back to viewer">← Viewer</a>
+    </div>
+    <div class="tb-win-controls" style="margin-left:4px">
+      <button class="win-btn win-close"></button>
+      <button class="win-btn win-min"></button>
+      <button class="win-btn win-max"></button>
+    </div>
+  </header>
+
+  <!-- ── App body ── -->
+  <div class="app-body">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="searchInput" placeholder="Search snippets…" />
+        </div>
+      </div>
+      <div class="filter-tags" id="filterTags"></div>
+      <ul class="snippet-list" id="snippetList"></ul>
+      <button class="new-btn" id="newSnippetBtn">+ New Snippet</button>
+    </aside>
+
+    <!-- Editor / Admin area -->
+    <div class="editor-area" id="editorArea">
+
+      <!-- Empty / welcome state -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">⚙</div>
+        <h2>Admin Panel</h2>
+        <p>Add, edit and delete snippets here.<br/>
+           When done, click <strong>Export snippets.json</strong> below,<br/>
+           then commit &amp; push to GitHub Pages.</p>
+        <button class="cta-btn" id="emptyNewBtn">+ New Snippet</button>
+      </div>
+
+      <!-- Snippet view / edit -->
+      <div class="snippet-view" id="snippetView" style="display:none; flex:1; flex-direction:column; overflow:hidden;">
+
+        <div class="editor-toolbar">
+          <div class="editor-title-block">
+            <div class="editor-title" id="viewTitle"></div>
+            <div class="editor-badges">
+              <span class="badge" id="viewLang"></span>
+              <span class="badge" id="viewTag" style="display:none"></span>
+            </div>
+          </div>
+          <div class="toolbar-btns">
+            <button class="action-btn copy-btn" id="copyBtn">⎘ Copy</button>
+            <button class="action-btn edit-btn"  id="editBtn">✎ Edit</button>
+            <button class="action-btn delete-btn" id="deleteBtn">🗑</button>
+          </div>
+        </div>
+
+        <div class="snippet-desc-bar" id="viewDesc" style="display:none"></div>
+
+        <div class="gedit-editor">
+          <div class="line-gutter" id="lineGutter"></div>
+          <div class="code-scroll">
+            <pre><code id="codeDisplay" class="code-content"></code></pre>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Status bar with EXPORT button ── -->
+  <div class="statusbar admin-statusbar">
+    <span class="statusbar-item" id="sbFileType">Plain Text</span>
+    <span class="statusbar-sep">|</span>
+    <span class="statusbar-item">Tab Width: 4</span>
+    <span class="statusbar-sep">|</span>
+    <span class="statusbar-item">UTF-8</span>
+    <div class="statusbar-right">
+      <span class="statusbar-item" id="sbLines">Ln 1</span>
+      <span class="statusbar-sep">|</span>
+      <span class="statusbar-item" id="sbSnippetCount">0 snippets</span>
+      <span class="statusbar-sep">|</span>
+      <button class="export-btn" id="exportBtn">⬇ Export snippets.json</button>
+      <button class="copy-json-btn" id="copyJsonBtn">📋 Copy JSON</button>
+    </div>
+  </div>
+
+  <!-- ── Deploy Guide Panel (collapsible) ── -->
+  <div class="deploy-panel" id="deployPanel" style="display:none">
+    <div class="deploy-panel-inner">
+      <div class="deploy-header">
+        <strong>🚀 How to deploy to GitHub Pages</strong>
+        <button class="deploy-close" id="deployClose">✕</button>
+      </div>
+      <ol class="deploy-steps">
+        <li>Click <strong>⬇ Export snippets.json</strong> — saves the file</li>
+        <li>Move it to your project folder (replace the old one)</li>
+        <li>Open terminal in your project folder:
+          <pre class="deploy-code">git add snippets.json
+git commit -m "update lab snippets"
+git push</pre>
+        </li>
+        <li>Visit <code>https://&lt;username&gt;.github.io/&lt;repo&gt;/</code> — done! ✓</li>
+      </ol>
+      <p class="deploy-note">💡 First time? <a href="https://pages.github.com" target="_blank">Set up GitHub Pages</a> — it's free.</p>
+    </div>
+  </div>
+
+  <!-- ── Modal: Add / Edit Snippet ── -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">New Snippet</h2>
+        <button class="close-btn" id="closeModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label>Title <span class="required">*</span></label>
+          <input type="text" id="snippetName" placeholder="e.g. Bubble Sort" />
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label>Language</label>
+            <select id="snippetLang">
+              <option value="python">Python</option>
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
+              <option value="java">Java</option>
+              <option value="bash">Bash / Shell</option>
+              <option value="javascript">JavaScript</option>
+              <option value="sql">SQL</option>
+              <option value="html">HTML</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Category / Tag</label>
+            <input type="text" id="snippetTag" placeholder="e.g. OS Lab, Lab 3" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Description <span style="color:#aaa;font-weight:400">(optional)</span></label>
+          <input type="text" id="snippetDesc" placeholder="Short description" />
+        </div>
+        <div class="field-group">
+          <label>Code <span class="required">*</span></label>
+          <textarea id="snippetCode" placeholder="Paste your code here…" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="cancel-btn" id="cancelModal">Cancel</button>
+        <button class="save-btn"   id="saveSnippet">Save Snippet</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
