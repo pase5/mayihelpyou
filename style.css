@@ -1,0 +1,712 @@
+/* ─── Reset & Base ─────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+@import url('https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ── Light theme (gedit default) ── */
+  --headerbar:      #2d2d2d;
+  --headerbar2:     #383838;
+  --titlebar-text:  #eeeeee;
+  --sidebar-bg:     #f0f0f0;
+  --sidebar-hover:  #e0e0e0;
+  --sidebar-sel:    #3584e4;
+  --sidebar-sel-t:  #ffffff;
+  --divider:        #c8c8c8;
+  --editor-bg:      #ffffff;
+  --editor-text:    #2c2c2c;
+  --editor-linum:   #aaaaaa;
+  --gutter-bg:      #fafafa;
+  --gutter-bdr:     #e8e8e8;
+  --toolbar-bg:     #f8f8f8;
+  --desc-bar-bg:    #fffce8;
+  --desc-bar-bdr:   #e8e0a0;
+  --desc-bar-text:  #666;
+  --statusbar-bg:   #f5f5f5;
+  --statusbar-bdr:  #c0c0c0;
+  --statusbar-text: #555;
+  --statusbar-sep:  #ccc;
+  --input-bg:       #ffffff;
+  --input-bdr:      #c0c0c0;
+  --input-focus:    #3584e4;
+  --btn-bg:         #efefef;
+  --btn-bdr:        #b5b5b5;
+  --btn-hover:      #e2e2e2;
+  --btn-text:       #333;
+  --btn-prim:       #3584e4;
+  --btn-prim-h:     #2775d3;
+  --btn-prim-t:     #fff;
+  --danger:         #c0392b;
+  --green-ok:       #27ae60;
+  --tag-chip:       #dde8f8;
+  --tag-chip-t:     #1a60c4;
+  --modal-footer:   #f8f8f8;
+  --label-color:    #555;
+  --scroll-track:   #f0f0f0;
+  --scroll-thumb:   #c0c0c0;
+  --scroll-thumbh:  #aaa;
+  --radius:         4px;
+  --trans:          0.14s ease;
+  --sidebar-w:      240px;
+  --mono:           'JetBrains Mono', 'Courier New', monospace;
+  --ui-font:        'Cantarell', 'Segoe UI', sans-serif;
+}
+
+/* ── Dark theme (gedit Oblivion / Solarized Dark style) ── */
+[data-theme="dark"] {
+  --headerbar:      #1a1a1a;
+  --headerbar2:     #252525;
+  --titlebar-text:  #e8e8e8;
+  --sidebar-bg:     #252526;
+  --sidebar-hover:  #2d2d2e;
+  --sidebar-sel:    #094771;
+  --sidebar-sel-t:  #ffffff;
+  --divider:        #3a3a3a;
+  --editor-bg:      #1e1e1e;
+  --editor-text:    #d4d4d4;
+  --editor-linum:   #555;
+  --gutter-bg:      #252526;
+  --gutter-bdr:     #3a3a3a;
+  --toolbar-bg:     #252526;
+  --desc-bar-bg:    #2a2800;
+  --desc-bar-bdr:   #554e00;
+  --desc-bar-text:  #b0a860;
+  --statusbar-bg:   #007acc;
+  --statusbar-bdr:  #0060a0;
+  --statusbar-text: #ffffff;
+  --statusbar-sep:  rgba(255,255,255,.4);
+  --input-bg:       #3c3c3c;
+  --input-bdr:      #555;
+  --input-focus:    #007acc;
+  --btn-bg:         #3c3c3c;
+  --btn-bdr:        #555;
+  --btn-hover:      #4a4a4a;
+  --btn-text:       #ccc;
+  --btn-prim:       #007acc;
+  --btn-prim-h:     #005fa3;
+  --btn-prim-t:     #fff;
+  --danger:         #f44747;
+  --green-ok:       #4ec9b0;
+  --tag-chip:       #1e3a5f;
+  --tag-chip-t:     #6db3f2;
+  --modal-footer:   #252526;
+  --label-color:    #aaa;
+  --scroll-track:   #1e1e1e;
+  --scroll-thumb:   #424242;
+  --scroll-thumbh:  #555;
+}
+
+html { font-size: 14px; }
+body {
+  font-family: var(--ui-font);
+  background: var(--editor-bg);
+  color: var(--editor-text);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── GNOME Titlebar / Headerbar ───────────────── */
+.titlebar {
+  background: var(--headerbar);
+  color: var(--titlebar-text);
+  height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 14px;
+  flex-shrink: 0;
+  user-select: none;
+  gap: 8px;
+}
+
+.tb-app-name {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: #aaa;
+  margin-right: 4px;
+}
+
+.tb-open-btn, .tb-save-btn {
+  background: var(--headerbar2);
+  border: 1px solid #555;
+  color: var(--titlebar-text);
+  font-family: var(--ui-font);
+  font-size: 0.8rem;
+  padding: 5px 14px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--trans);
+  display: flex; align-items: center; gap: 5px;
+}
+.tb-open-btn:hover, .tb-save-btn:hover  { background: #444; }
+.tb-open-btn { margin-right: 2px; }
+
+.tb-doc-title {
+  flex: 1;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #f0f0f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tb-win-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+.win-btn {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  transition: filter var(--trans);
+}
+.win-btn:hover { filter: brightness(1.25); }
+.win-close  { background: #ff5f57; }
+.win-min    { background: #febc2e; }
+.win-max    { background: #28c840; }
+
+/* ─── App body (sidebar + editor) ─────────────── */
+.app-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ─── Sidebar (gedit file panel) ──────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: width var(--trans);
+}
+.sidebar.collapsed { width: 0; }
+
+.sidebar-top {
+  padding: 8px 8px 4px;
+  border-bottom: 1px solid var(--divider);
+  flex-shrink: 0;
+}
+
+/* Search bar styled like gedit's search */
+.search-wrap {
+  position: relative;
+}
+.search-wrap input {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--input-bdr);
+  border-radius: var(--radius);
+  color: var(--editor-text);
+  padding: 5px 8px 5px 26px;
+  font-family: var(--ui-font);
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color var(--trans), box-shadow var(--trans);
+}
+.search-wrap input:focus {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 2px rgba(53,132,228,.2);
+}
+.search-icon {
+  position: absolute;
+  left: 7px; top: 50%;
+  transform: translateY(-50%);
+  color: #999;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--divider);
+  flex-shrink: 0;
+}
+.filter-chip {
+  background: var(--tag-chip);
+  border: 1px solid transparent;
+  color: var(--tag-chip-t);
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: var(--ui-font);
+  transition: all var(--trans);
+}
+.filter-chip:hover { filter: brightness(0.92); }
+.filter-chip.active { background: var(--sidebar-sel); color: #fff; border-color: transparent; }
+
+/* Snippet list */
+.snippet-list {
+  list-style: none;
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.snippet-list::-webkit-scrollbar { width: 6px; }
+.snippet-list::-webkit-scrollbar-track { background: transparent; }
+.snippet-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+.snippet-list::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+.snippet-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+  transition: background var(--trans);
+  border-left: 3px solid transparent;
+}
+.snippet-item:hover { background: var(--sidebar-hover); }
+.snippet-item.active {
+  background: var(--sidebar-sel);
+  border-left-color: #1a5db2;
+}
+.snippet-item.active .snippet-item-name,
+.snippet-item.active .snippet-item-tag { color: #fff; }
+
+.snippet-lang-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.snippet-info { min-width: 0; flex: 1; }
+.snippet-item-name {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--editor-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.snippet-item-tag {
+  font-size: 0.72rem;
+  color: #888;
+  margin-top: 1px;
+}
+
+.new-btn {
+  margin: 8px;
+  background: var(--btn-prim);
+  border: 1px solid #2368c4;
+  color: var(--btn-prim-t);
+  font-family: var(--ui-font);
+  font-size: 0.82rem;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--trans);
+  text-align: center;
+  flex-shrink: 0;
+}
+.new-btn:hover { background: var(--btn-prim-h); }
+
+/* ─── Editor Area ──────────────────────────────── */
+.editor-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--editor-bg);
+}
+
+/* Empty state */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px;
+  gap: 10px;
+  color: #aaa;
+}
+.empty-icon {
+  font-size: 3.5rem;
+  font-family: var(--mono);
+  color: #ddd;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.empty-state h2 { font-size: 1.2rem; font-weight: 700; color: #888; }
+.empty-state p { font-size: 0.88rem; color: #aaa; max-width: 340px; line-height: 1.55; }
+.cta-btn {
+  margin-top: 10px;
+  background: var(--btn-prim);
+  border: 1px solid #2368c4;
+  color: var(--btn-prim-t);
+  font-family: var(--ui-font);
+  font-size: 0.88rem;
+  padding: 8px 22px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--trans);
+}
+.cta-btn:hover { background: var(--btn-prim-h); }
+
+/* Snippet view */
+.snippet-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* gedit-style secondary toolbar */
+.editor-toolbar {
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--divider);
+  display: flex;
+  align-items: center;
+  padding: 5px 10px;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.editor-title-block { flex: 1; min-width: 0; }
+.editor-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--editor-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editor-badges { display: flex; gap: 5px; margin-top: 2px; flex-wrap: wrap; }
+.badge {
+  font-size: 0.68rem;
+  padding: 1px 7px;
+  border-radius: 20px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  background: var(--tag-chip);
+  color: var(--tag-chip-t);
+  border: 1px solid rgba(53,132,228,.2);
+}
+
+.toolbar-btns { display: flex; gap: 6px; }
+.action-btn {
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-bdr);
+  color: var(--btn-text);
+  padding: 5px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-family: var(--ui-font);
+  font-size: 0.78rem;
+  transition: background var(--trans), color var(--trans);
+  display: flex; align-items: center; gap: 4px;
+  white-space: nowrap;
+}
+.action-btn:hover { background: var(--btn-hover); }
+.copy-btn { background: var(--btn-prim); border-color: #2368c4; color: #fff; }
+.copy-btn:hover { background: var(--btn-prim-h); }
+.copy-btn.copied { background: var(--green-ok); border-color: #1e8449; }
+.delete-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+/* gedit editor - the actual text/code area */
+.gedit-editor {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Line numbers gutter — gedit style */
+.line-gutter {
+  background: var(--gutter-bg);
+  border-right: 1px solid var(--gutter-bdr);
+  padding: 16px 10px 16px 14px;
+  text-align: right;
+  color: var(--editor-linum);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  user-select: none;
+  overflow: hidden;
+  flex-shrink: 0;
+  min-width: 44px;
+}
+
+/* Code scroll area */
+.code-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 0 16px 0;
+  background: var(--editor-bg);
+}
+.code-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.code-scroll::-webkit-scrollbar-track { background: var(--scroll-track); }
+.code-scroll::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }
+.code-scroll::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumbh); }
+
+pre {
+  margin: 0;
+  padding: 0 22px;
+  min-width: max-content;
+}
+
+/* Override highlight.js theme for gedit look */
+.hljs {
+  background: var(--editor-bg) !important;
+  color: var(--editor-text) !important;
+  padding: 0 !important;
+}
+
+.code-content {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+
+.snippet-desc-bar {
+  background: var(--desc-bar-bg);
+  border-bottom: 1px solid var(--desc-bar-bdr);
+  padding: 4px 14px;
+  font-size: 0.78rem;
+  color: var(--desc-bar-text);
+  flex-shrink: 0;
+}
+
+/* ─── Status bar (gedit bottom bar) ───────────── */
+.statusbar {
+  background: var(--statusbar-bg);
+  border-top: 1px solid var(--statusbar-bdr);
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 14px;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--statusbar-text);
+  font-family: var(--ui-font);
+}
+.statusbar-item { white-space: nowrap; }
+.statusbar-sep { color: var(--statusbar-sep); }
+.statusbar-right { margin-left: auto; display: flex; gap: 14px; }
+
+/* ─── Toast ────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 36px;
+  right: 20px;
+  background: #333;
+  border: none;
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-family: var(--ui-font);
+  z-index: 200;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .2s ease, transform .2s ease;
+  pointer-events: none;
+  box-shadow: 0 3px 10px rgba(0,0,0,.25);
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.ok   { background: var(--green-ok); }
+.toast.err  { background: var(--danger); }
+
+/* ─── Modal ────────────────────────────────────── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; animation: fadeIn .15s ease both; }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  background: var(--editor-bg);
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  width: min(580px, 95vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0,0,0,.28);
+  animation: slideUp .18s ease both;
+  overflow: hidden;
+}
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* modal uses same headerbar as gedit */
+.modal-header {
+  background: var(--headerbar);
+  color: var(--titlebar-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  height: 40px;
+  flex-shrink: 0;
+}
+.modal-header h2 { font-size: 0.92rem; font-weight: 700; }
+.close-btn {
+  background: transparent;
+  border: none;
+  color: #ccc;
+  font-size: 1rem;
+  cursor: pointer;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  transition: background var(--trans), color var(--trans);
+}
+.close-btn:hover { background: #555; color: #fff; }
+
+.modal-body {
+  padding: 18px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.modal-body::-webkit-scrollbar { width: 6px; }
+.modal-body::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+.field-row { display: flex; gap: 12px; }
+.field-row .field-group { flex: 1; }
+
+.field-group label {
+  display: block;
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--label-color);
+  margin-bottom: 4px;
+}
+.required { color: var(--btn-prim); }
+
+.field-group input,
+.field-group select,
+.field-group textarea {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--input-bdr);
+  border-radius: var(--radius);
+  color: var(--editor-text);
+  padding: 6px 10px;
+  font-family: var(--ui-font);
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color var(--trans), box-shadow var(--trans);
+}
+.field-group input:focus,
+.field-group select:focus,
+.field-group textarea:focus {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 2px rgba(53,132,228,.2);
+}
+
+.field-group textarea {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  min-height: 190px;
+  resize: vertical;
+  tab-size: 4;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 18px;
+  border-top: 1px solid var(--divider);
+  background: var(--modal-footer);
+  flex-shrink: 0;
+}
+.cancel-btn {
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-bdr);
+  color: var(--btn-text);
+  padding: 6px 16px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-family: var(--ui-font);
+  font-size: 0.83rem;
+  transition: background var(--trans), color var(--trans);
+}
+.cancel-btn:hover { background: var(--btn-hover); }
+
+.save-btn {
+  background: var(--btn-prim);
+  border: 1px solid #2368c4;
+  color: var(--btn-prim-t);
+  padding: 6px 18px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-family: var(--ui-font);
+  font-size: 0.83rem;
+  font-weight: 700;
+  transition: background var(--trans);
+}
+.save-btn:hover { background: var(--btn-prim-h); }
+
+/* ─── Language dots ────────────────────────────── */
+.dot-python     { background: #3572A5; }
+.dot-c          { background: #555599; }
+.dot-cpp        { background: #f34b7d; }
+.dot-java       { background: #b07219; }
+.dot-bash       { background: #27ae60; }
+.dot-javascript { background: #e8c329; }
+.dot-sql        { background: #e38c00; }
+.dot-html       { background: #e44b23; }
+.dot-other      { background: #888; }
+
+/* ─── Theme toggle button (in titlebar) ────────── */
+.theme-toggle {
+  background: var(--headerbar2);
+  border: 1px solid #555;
+  color: var(--titlebar-text);
+  font-family: var(--ui-font);
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--trans);
+  display: flex; align-items: center; gap: 5px;
+  white-space: nowrap;
+  user-select: none;
+}
+.theme-toggle:hover { background: #444; }
+
+/* ─── Responsive ───────────────────────────────── */
+@media (max-width: 600px) {
+  .sidebar { display: none; }
+  .editor-toolbar { flex-direction: column; align-items: flex-start; }
+  .toolbar-btns { width: 100%; }
+  .field-row { flex-direction: column; }
+}
