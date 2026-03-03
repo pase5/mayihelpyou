@@ -439,6 +439,7 @@ body {
   overflow: hidden;
   flex-shrink: 0;
   min-width: 44px;
+  white-space: pre;
 }
 
 /* Code scroll area */
@@ -462,7 +463,6 @@ pre {
 /* Override highlight.js theme for gedit look */
 .hljs {
   background: var(--editor-bg) !important;
-  color: var(--editor-text) !important;
   padding: 0 !important;
 }
 
