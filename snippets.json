@@ -9,6 +9,15 @@
     "created": 1796654081740
   },
   {
+    "id": "cd_15",
+    "name": "Infix to Assembly Code Generation (Alt)",
+    "lang": "c",
+    "tag": "C",
+    "desc": "Alternative version of infix to postfix and assembly code generation",
+    "code": "#include <stdio.h>\n#include <ctype.h>\n#include <string.h>\n\nchar op_stack[100];\nint op_top = -1;\nchar var_stack[100][10];\nint var_top = -1;\n\nint prec(char c) {\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid main() {\n    char infix[100], postfix[100];\n    char c, op1[10], op2[10], reg[10];\n    int i = 0, j = 0;\n    char reg_char = 'A';\n\n    printf(\"Enter infix expression: \");\n    scanf(\"%s\", infix);\n\n    while ((c = infix[i++]) != '\\0') {\n        if (isalnum(c)) {\n            postfix[j++] = c;\n        } else if (c == '(') {\n            op_stack[++op_top] = c;\n        } else if (c == ')') {\n            while (op_top != -1 && op_stack[op_top] != '(') {\n                postfix[j++] = op_stack[op_top--];\n            }\n            op_top--;\n        } else {\n            while (op_top != -1 && prec(op_stack[op_top]) >= prec(c)) {\n                postfix[j++] = op_stack[op_top--];\n            }\n            op_stack[++op_top] = c;\n        }\n    }\n\n    while (op_top != -1) {\n        postfix[j++] = op_stack[op_top--];\n    }\n    postfix[j] = '\\0';\n\n    printf(\"Postfix: %s\\n\\n\", postfix);\n    printf(\"Assembly Code:\\n\");\n\n    i = 0;\n    while ((c = postfix[i++]) != '\\0') {\n        if (isalnum(c)) {\n            char temp[2] = {c, '\\0'};\n            strcpy(var_stack[++var_top], temp);\n        } else {\n            strcpy(op2, var_stack[var_top--]);\n            strcpy(op1, var_stack[var_top--]);\n\n            if (c == '=') {\n                printf(\"MOV %s, %s\\n\", op1, op2);\n                strcpy(var_stack[++var_top], op1);\n            } else {\n                sprintf(reg, \"R%c\", reg_char++);\n                printf(\"MOV %s, %s\\n\", reg, op1);\n\n                if (c == '+') printf(\"ADD %s, %s\\n\", reg, op2);\n                if (c == '-') printf(\"SUB %s, %s\\n\", reg, op2);\n                if (c == '*') printf(\"MUL %s, %s\\n\", reg, op2);\n                if (c == '/') printf(\"DIV %s, %s\\n\", reg, op2);\n\n                strcpy(var_stack[++var_top], reg);\n            }\n        }\n    }\n}\n\n/*\nOUTPUT:\nEnter infix expression: a=b+c*d\nPostfix: abcd*+=\n\nAssembly Code:\nMOV RA, c\nMUL RA, d\nMOV RB, b\nADD RB, RA\nMOV a, RB\n*/",
+    "created": 1796656718460
+  },
+  {
     "id": "cd_02",
     "name": "Intermediate Code Generation (Quadruples)",
     "lang": "c",

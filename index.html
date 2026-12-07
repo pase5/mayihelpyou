@@ -14,133 +14,142 @@
   <link rel="stylesheet" href="style.css" />
   <script>
     window.SNIPPETS = [
-      {
-        "id": "cd_01",
-        "name": "Infix to Assembly Code Generation",
-        "lang": "c",
-        "tag": "C",
-        "desc": "Converts infix expression to postfix and generates assembly code",
-        "code": "#include <ctype.h>\n#include <stdio.h>\n#include <string.h>\n\nchar inf[100], post[100];\n\nint pr(char c) {\n    if (c == '#') return -1;\n    if (c == '=') return 0;\n    if (c == '^') return 3;\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid infToPost(char inf[], char post[]) {\n    char stack[100];\n    int top = -1;\n    int i = 0, j = 0;\n    stack[++top] = '#';\n\n    while (inf[i] != '\\0') {\n        char c = inf[i];\n        if (isalnum((unsigned char)c)) {\n            post[j++] = c;\n        } else if (c == '(') {\n            stack[++top] = c;\n        } else if (c == ')') {\n            while (top != -1 && stack[top] != '(') {\n                post[j++] = stack[top--];\n            }\n            if (top != -1) top--;\n        } else {\n            while (top != -1 && pr(stack[top]) >= pr(c)) {\n                post[j++] = stack[top--];\n            }\n            stack[++top] = c;\n        }\n        i++;\n    }\n    while (top != -1 && stack[top] != '#') {\n        post[j++] = stack[top--];\n    }\n    post[j] = '\\0';\n}\n\nvoid generateAssembly(char postfix[]) {\n    char operandStack[100][20];\n    int operandTop = -1;\n    char temp[20], op1[20], op2[20];\n    char reg = 'A';\n\n    for (int i = 0; postfix[i] != '\\0'; i++) {\n        char ch = postfix[i];\n        if (isalnum((unsigned char)ch)) {\n            operandStack[++operandTop][0] = ch;\n            operandStack[operandTop][1] = '\\0';\n        } else if (ch == '=') {\n            if (operandTop < 1) {\n                printf(\"Invalid expression\\n\");\n                return;\n            }\n            strcpy(op2, operandStack[operandTop--]);\n            strcpy(op1, operandStack[operandTop--]);\n            printf(\"MOV %s, %s\\n\", op1, op2);\n            strcpy(operandStack[++operandTop], op1);\n        } else {\n            if (operandTop < 1) {\n                printf(\"Invalid expression\\n\");\n                return;\n            }\n            strcpy(op2, operandStack[operandTop--]);\n            strcpy(op1, operandStack[operandTop--]);\n            sprintf(temp, \"R%c\", reg);\n            printf(\"MOV %s, %s\\n\", temp, op1);\n\n            if (ch == '+')\n                printf(\"ADD %s, %s\\n\", temp, op2);\n            else if (ch == '-')\n                printf(\"SUB %s, %s\\n\", temp, op2);\n            else if (ch == '*')\n                printf(\"MUL %s, %s\\n\", temp, op2);\n            else if (ch == '/')\n                printf(\"DIV %s, %s\\n\", temp, op2);\n            else {\n                printf(\"Unsupported operator: %c\\n\", ch);\n                return;\n            }\n            strcpy(operandStack[++operandTop], temp);\n            reg++;\n        }\n    }\n    if (operandTop >= 0) {\n        printf(\"\\nFinal result stored in %s\\n\", operandStack[operandTop]);\n    }\n}\n\nint main() {\n    char infix[100];\n    char postfix[100];\n    printf(\"Enter infix expression:\\n\");\n    scanf(\"%99s\", infix);\n    infToPost(infix, postfix);\n    printf(\"\\nPostfix Expression: %s\\n\", postfix);\n    printf(\"\\nAssembly code:\\n\");\n    generateAssembly(postfix);\n    return 0;\n}",
-        "created": 1796654081740
-      },
-      {
-        "id": "cd_02",
-        "name": "Intermediate Code Generation (Quadruples)",
-        "lang": "c",
-        "tag": "C",
-        "desc": "Generates quadruples from an infix expression",
-        "code": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nstruct quad {\n    char op[5];\n    char arg1[10];\n    char arg2[10];\n    char res[10];\n};\n\nstruct quad q[100];\nchar inf[100], post[100];\n\nint pr(char c) {\n    if (c == '#') return -1;\n    if (c == '=') return 0;\n    if (c == '^') return 3;\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid infToPost(char inf[], char post[]) {\n    char stack[100];\n    int top = -1;\n    int i = 0, j = 0;\n    stack[++top] = '#';\n\n    while (inf[i] != '\\0') {\n        char c = inf[i];\n        if (isalnum(c)) {\n            post[j++] = c;\n        } else if (c == '(') {\n            stack[++top] = c;\n        } else if (c == ')') {\n            while (top != -1 && stack[top] != '(') {\n                post[j++] = stack[top--];\n            }\n            if (top != -1) top--;\n        } else {\n            while (top != -1 && pr(stack[top]) >= pr(c)) {\n                post[j++] = stack[top--];\n            }\n            stack[++top] = c;\n        }\n        i++;\n    }\n    while (top != -1 && stack[top] != '#') {\n        post[j++] = stack[top--];\n    }\n    post[j] = '\\0';\n}\n\nvoid genQuad(char post[], struct quad q[], int *qCount) {\n    char stack[100][10];\n    int top = -1;\n    int tcount = 1;\n    int i = 0;\n\n    while (post[i] != '\\0') {\n        char c = post[i];\n        if (isalnum(c)) {\n            char temp[2] = {c, '\\0'};\n            strcpy(stack[++top], temp);\n        } else if (c == '=') {\n            char rhs[10], lhs[10];\n            strcpy(rhs, stack[top--]);\n            strcpy(lhs, stack[top--]);\n            strcpy(q[*qCount].op, \"=\");\n            strcpy(q[*qCount].arg1, rhs);\n            strcpy(q[*qCount].arg2, \"-\");\n            strcpy(q[*qCount].res, lhs);\n            (*qCount)++;\n            strcpy(stack[++top], lhs);\n        } else {\n            char op2[10], op1[10];\n            strcpy(op2, stack[top--]);\n            strcpy(op1, stack[top--]);\n            char temp[10];\n            sprintf(temp, \"t%d\", tcount++);\n            char opStr[2] = {c, '\\0'};\n            strcpy(q[*qCount].op, opStr);\n            strcpy(q[*qCount].arg1, op1);\n            strcpy(q[*qCount].arg2, op2);\n            strcpy(q[*qCount].res, temp);\n            (*qCount)++;\n            strcpy(stack[++top], temp);\n        }\n        i++;\n    }\n}\n\nint main() {\n    int qCount = 0;\n    printf(\"Enter expression: \");\n    scanf(\"%99s\", inf);\n    infToPost(inf, post);\n    printf(\"Postfix: %s\\n\", post);\n    genQuad(post, q, &qCount);\n    printf(\"\\nQuadruples:\\n\");\n    printf(\"Op\\tArg1\\tArg2\\tResult\\n\");\n    for (int k = 0; k < qCount; k++) {\n        printf(\"%s\\t%s\\t%s\\t%s\\n\", q[k].op, q[k].arg1, q[k].arg2, q[k].res);\n    }\n    return 0;\n}",
-        "created": 1796654081741
-      },
-      {
-        "id": "cd_03",
-        "name": "Count Characters, Words & Lines",
-        "lang": "lex",
-        "tag": "Lex",
-        "desc": "Lex program to count characters, words, and lines",
-        "code": "%{\n#include <stdio.h>\nint w = 0, c = 0, l = 0;\n%}\n\n%%\n[^\\t\\n ]+   { w++; c += yyleng; }\n[\\n]        { l++; }\n.           { }\n%%\n\nint main() {\n    printf(\"Enter the input:\\n\");\n    yylex();\n    printf(\"Number of characters: %d\\n\", c);\n    printf(\"Number of words: %d\\n\", w);\n    printf(\"Number of lines: %d\\n\", l);\n    return 0;\n}\n\nint yywrap() {\n    return 1;\n}",
-        "created": 1796654081742
-      },
-      {
-        "id": "cd_04",
-        "name": "Convert 'abc' to 'ABC'",
-        "lang": "lex",
-        "tag": "Lex",
-        "desc": "Lex program to convert occurrences of abc to ABC",
-        "code": "%{\n#include <stdio.h>\nint v = 0, z = 0;\n%}\n\n%%\n\"abc\"   { printf(\"ABC\"); }\n%%\n\nvoid main() {\n    printf(\"Enter the input: \");\n    yylex();\n}\n\nint yywrap() {\n    return 1;\n}",
-        "created": 1796654081743
-      },
-      {
-        "id": "cd_05",
-        "name": "Count Vowels & Consonants",
-        "lang": "lex",
-        "tag": "Lex",
-        "desc": "Lex program to count vowels and consonants",
-        "code": "%{\n#include <stdio.h>\nint v = 0, c = 0;\n%}\n\n%%\n[aeiouAEIOU]    { v++; }\n[a-zA-Z]        { c++; }\n%%\n\nvoid main() {\n    printf(\"Enter the input: \");\n    yylex();\n    printf(\"Number of vowels: %d\", v);\n    printf(\"\\nNumber of consonants: %d\\n\", c);\n}\n\nint yywrap() {\n    return 1;\n}",
-        "created": 1796654081744
-      },
-      {
-        "id": "cd_06",
-        "name": "Calculator — parserYacc.y",
-        "lang": "yacc",
-        "tag": "Yacc",
-        "desc": "Calculator using Lex and Yacc (parserYacc.y)",
-        "code": "%{\n#include <stdio.h>\nint yylex();\nint flag = 0;\nvoid yyerror(const char *s);\n%}\n\n%token NUMBER\n%left '+' '-'\n%left '*' '/'\n%left '(' ')'\n\n%%\nA : E { printf(\"Result: %d\", $$); return 0; }\n  ;\nE : E '+' E { $$ = $1 + $3; }\n  | E '-' E { $$ = $1 - $3; }\n  | E '*' E { $$ = $1 * $3; }\n  | E '/' E { $$ = $1 / $3; }\n  | '(' E ')' { $$ = $2; }\n  | NUMBER { $$ = $1; }\n  ;\n%%\n\nvoid main() {\n    printf(\"Enter the expression: \");\n    yyparse();\n    if (flag == 0)\n        printf(\"\\nValid Expression\\n\");\n    else\n        printf(\"\\nInvalid Expression\\n\");\n}\n\nvoid yyerror(const char *s) {\n    printf(\"Error\");\n    flag = 1;\n}",
-        "created": 1796654081745
-      },
-      {
-        "id": "cd_07",
-        "name": "Calculator — parserLex.l",
-        "lang": "lex",
-        "tag": "Lex",
-        "desc": "Calculator using Lex and Yacc (parserLex.l)",
-        "code": "%{\n#include <stdio.h>\n#include \"y.tab.h\"\nextern int yylval;\n%}\n\n%%\n[0-9]+  { yylval = atoi(yytext); return NUMBER; }\n[\\n]    { return 0; }\n[\\t ]   ;\n.       { return yytext[0]; }\n%%\n\nint yywrap() {\n    return 1;\n}",
-        "created": 1796654081746
-      },
-      {
-        "id": "cd_08",
-        "name": "Identifier Validation — idYacc.y",
-        "lang": "yacc",
-        "tag": "Yacc",
-        "desc": "Identifier validation using Lex and Yacc (idYacc.y)",
-        "code": "%{\n#include <stdio.h>\nint yylex(void);\nvoid yyerror(const char *s);\nint flag = 0;\n%}\n\n%token LETTER DIGIT\n\n%%\nS : LETTER R\n  ;\nR : LETTER R\n  | DIGIT R\n  | /* empty */\n  ;\n%%\n\nint main() {\n    printf(\"Enter the identifier:\\n\");\n    yyparse();\n    if (flag == 0)\n        printf(\"Valid identifier\\n\");\n    else\n        printf(\"Invalid identifier\\n\");\n    return 0;\n}\n\nvoid yyerror(const char *s) {\n    flag = 1;\n}",
-        "created": 1796654081747
-      },
-      {
-        "id": "cd_09",
-        "name": "Identifier Validation — idLex.l",
-        "lang": "lex",
-        "tag": "Lex",
-        "desc": "Identifier validation using Lex and Yacc (idLex.l)",
-        "code": "%{\n#include \"y.tab.h\"\n%}\n\n%%\n[A-Za-z_]   { return LETTER; }\n[0-9]       { return DIGIT; }\n[\\n]        { return 0; }\n.           { return yytext[0]; }\n%%\n\nint yywrap() {\n    return 1;\n}",
-        "created": 1796654081748
-      },
-      {
-        "id": "cd_10",
-        "name": "Arithmetic Expression Validation — valid.y",
-        "lang": "yacc",
-        "tag": "Yacc",
-        "desc": "Arithmetic expression validation using Lex and Yacc (valid.y)",
-        "code": "%{\n#include <stdio.h>\n#include <stdlib.h>\nint yylex();\nvoid yyerror(const char *s);\n%}\n\n%token NUM ID\n%left '+' '-'\n%left '*' '/'\n\n%%\nS : E '\\n' { printf(\"Valid arithmetic expression.\\n\"); return 0; }\n  ;\nE : E '+' E\n  | E '-' E\n  | E '*' E\n  | E '/' E\n  | '(' E ')'\n  | NUM\n  | ID\n  ;\n%%\n\nint main() {\n    printf(\"Enter an arithmetic expression: \");\n    yyparse();\n    return 0;\n}\n\nvoid yyerror(const char *s) {\n    printf(\"Invalid arithmetic expression.\\n\");\n}",
-        "created": 1796654081749
-      },
-      {
-        "id": "cd_11",
-        "name": "Arithmetic Expression Validation — valid.l",
-        "lang": "lex",
-        "tag": "Lex",
-        "desc": "Arithmetic expression validation using Lex and Yacc (valid.l)",
-        "code": "%{\n#include \"y.tab.h\"\n%}\n\n%%\n[0-9]+                  { return NUM; }\n[a-zA-Z][a-zA-Z0-9]*    { return ID; }\n[\\t ]+                  ;\n\\n                      { return '\\n'; }\n.                       { return yytext[0]; }\n%%\n\nint yywrap(void) {\n    return 1;\n}",
-        "created": 1796654081750
-      },
-      {
-        "id": "cd_12",
-        "name": "Lexical Analyzer — lexical.l",
-        "lang": "lex",
-        "tag": "Lex",
-        "desc": "Lexical analyzer using Lex with sample input.c (lexical.l)",
-        "code": "%{\n#include <stdio.h>\n%}\n\n%%\n\"int\"|\"float\"|\"double\"|\"char\"|\"if\"|\"while\"  { printf(\"Keyword: %s\\n\", yytext); }\n\"+\"|\"=\"|\"*\"|\"/\"|\"%\"|\"-\"                     { printf(\"Operator: %s\\n\", yytext); }\n\"(\"|\")\"|\"{\"|\"}\"|\"[\"|\"]\"|\",\"|\";\"             { printf(\"Special char: %s\\n\", yytext); }\n\"==\"|\"!=\"|\"<\"|\">\"|\"<=\"|\">=\"                 { printf(\"Comparison Operator: %s\\n\", yytext); }\n[a-zA-Z]+                                   { printf(\"Identifier: %s\\n\", yytext); }\n[0-9]+                                      { printf(\"Number: %s\\n\", yytext); }\n[ \\t\\n]+                                    ;\n%%\n\nvoid main() {\n    FILE *fp = fopen(\"input.c\", \"r\");\n    if (fp == NULL) {\n        printf(\"Error opening file\\n\");\n        return;\n    }\n    yyin = fp;\n    yylex();\n    fclose(fp);\n}\n\nint yywrap() {\n    return 1;\n}",
-        "created": 1796654081751
-      },
-      {
-        "id": "cd_13",
-        "name": "Lexical Analyzer — input.c",
-        "lang": "c",
-        "tag": "C",
-        "desc": "Lexical analyzer using Lex with sample input.c (input.c (Sample Input File))",
-        "code": "int a = 25;",
-        "created": 1796654081752
-      },
-      {
-        "id": "cd_14",
-        "name": "Shift Reduce Parser",
-        "lang": "c",
-        "tag": "C",
-        "desc": "Shift Reduce Parser implementation in C",
-        "code": "#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n\nchar stack[100], input[100];\nint top = -1, i = 0;\n\nvoid push(char c) {\n    top++;\n    stack[top] = c;\n}\n\nvoid main() {\n    printf(\"Enter the input string: \");\n    scanf(\"%s\", input);\n    strcat(input, \"$\");\n    push('$');\n\n    while (1) {\n        printf(\"Stack: \");\n        for (int j = 0; j <= top; j++) {\n            printf(\"%c\", stack[j]);\n        }\n        printf(\"\\tInput: %s\\t\", &input[i]);\n\n        if (top >= 2 && stack[top - 2] == '(' && stack[top - 1] == 'E' && stack[top] == ')') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->(E)\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '*' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E*E\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '+' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E+E\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '-' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E-E\\n\");\n            continue;\n        }\n        if (top >= 1 && stack[top] == 'i') {\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->id\\n\");\n            continue;\n        }\n        if (top == 1 && stack[0] == '$' && stack[1] == 'E' && input[i] == '$') {\n            printf(\"\\tAction: Accept\\n\");\n            break;\n        }\n        if (input[i] != '$') {\n            push(input[i]);\n            i++;\n            printf(\"\\tAction: Shift\\n\");\n        } else {\n            printf(\"\\tAction: Reject\\n\");\n            break;\n        }\n    }\n}",
-        "created": 1796654081753
-      }
-    ];
+  {
+    "id": "cd_01",
+    "name": "Infix to Assembly Code Generation",
+    "lang": "c",
+    "tag": "C",
+    "desc": "Converts infix expression to postfix and generates assembly code",
+    "code": "#include <ctype.h>\n#include <stdio.h>\n#include <string.h>\n\nchar inf[100], post[100];\n\nint pr(char c) {\n    if (c == '#') return -1;\n    if (c == '=') return 0;\n    if (c == '^') return 3;\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid infToPost(char inf[], char post[]) {\n    char stack[100];\n    int top = -1;\n    int i = 0, j = 0;\n    stack[++top] = '#';\n\n    while (inf[i] != '\\0') {\n        char c = inf[i];\n        if (isalnum((unsigned char)c)) {\n            post[j++] = c;\n        } else if (c == '(') {\n            stack[++top] = c;\n        } else if (c == ')') {\n            while (top != -1 && stack[top] != '(') {\n                post[j++] = stack[top--];\n            }\n            if (top != -1) top--;\n        } else {\n            while (top != -1 && pr(stack[top]) >= pr(c)) {\n                post[j++] = stack[top--];\n            }\n            stack[++top] = c;\n        }\n        i++;\n    }\n    while (top != -1 && stack[top] != '#') {\n        post[j++] = stack[top--];\n    }\n    post[j] = '\\0';\n}\n\nvoid generateAssembly(char postfix[]) {\n    char operandStack[100][20];\n    int operandTop = -1;\n    char temp[20], op1[20], op2[20];\n    char reg = 'A';\n\n    for (int i = 0; postfix[i] != '\\0'; i++) {\n        char ch = postfix[i];\n        if (isalnum((unsigned char)ch)) {\n            operandStack[++operandTop][0] = ch;\n            operandStack[operandTop][1] = '\\0';\n        } else if (ch == '=') {\n            if (operandTop < 1) {\n                printf(\"Invalid expression\\n\");\n                return;\n            }\n            strcpy(op2, operandStack[operandTop--]);\n            strcpy(op1, operandStack[operandTop--]);\n            printf(\"MOV %s, %s\\n\", op1, op2);\n            strcpy(operandStack[++operandTop], op1);\n        } else {\n            if (operandTop < 1) {\n                printf(\"Invalid expression\\n\");\n                return;\n            }\n            strcpy(op2, operandStack[operandTop--]);\n            strcpy(op1, operandStack[operandTop--]);\n            sprintf(temp, \"R%c\", reg);\n            printf(\"MOV %s, %s\\n\", temp, op1);\n\n            if (ch == '+')\n                printf(\"ADD %s, %s\\n\", temp, op2);\n            else if (ch == '-')\n                printf(\"SUB %s, %s\\n\", temp, op2);\n            else if (ch == '*')\n                printf(\"MUL %s, %s\\n\", temp, op2);\n            else if (ch == '/')\n                printf(\"DIV %s, %s\\n\", temp, op2);\n            else {\n                printf(\"Unsupported operator: %c\\n\", ch);\n                return;\n            }\n            strcpy(operandStack[++operandTop], temp);\n            reg++;\n        }\n    }\n    if (operandTop >= 0) {\n        printf(\"\\nFinal result stored in %s\\n\", operandStack[operandTop]);\n    }\n}\n\nint main() {\n    char infix[100];\n    char postfix[100];\n    printf(\"Enter infix expression:\\n\");\n    scanf(\"%99s\", infix);\n    infToPost(infix, postfix);\n    printf(\"\\nPostfix Expression: %s\\n\", postfix);\n    printf(\"\\nAssembly code:\\n\");\n    generateAssembly(postfix);\n    return 0;\n}",
+    "created": 1796654081740
+  },
+  {
+    "id": "cd_15",
+    "name": "Infix to Assembly Code Generation (Alt)",
+    "lang": "c",
+    "tag": "C",
+    "desc": "Alternative version of infix to postfix and assembly code generation",
+    "code": "#include <stdio.h>\n#include <ctype.h>\n#include <string.h>\n\nchar op_stack[100];\nint op_top = -1;\nchar var_stack[100][10];\nint var_top = -1;\n\nint prec(char c) {\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid main() {\n    char infix[100], postfix[100];\n    char c, op1[10], op2[10], reg[10];\n    int i = 0, j = 0;\n    char reg_char = 'A';\n\n    printf(\"Enter infix expression: \");\n    scanf(\"%s\", infix);\n\n    while ((c = infix[i++]) != '\\0') {\n        if (isalnum(c)) {\n            postfix[j++] = c;\n        } else if (c == '(') {\n            op_stack[++op_top] = c;\n        } else if (c == ')') {\n            while (op_top != -1 && op_stack[op_top] != '(') {\n                postfix[j++] = op_stack[op_top--];\n            }\n            op_top--;\n        } else {\n            while (op_top != -1 && prec(op_stack[op_top]) >= prec(c)) {\n                postfix[j++] = op_stack[op_top--];\n            }\n            op_stack[++op_top] = c;\n        }\n    }\n\n    while (op_top != -1) {\n        postfix[j++] = op_stack[op_top--];\n    }\n    postfix[j] = '\\0';\n\n    printf(\"Postfix: %s\\n\\n\", postfix);\n    printf(\"Assembly Code:\\n\");\n\n    i = 0;\n    while ((c = postfix[i++]) != '\\0') {\n        if (isalnum(c)) {\n            char temp[2] = {c, '\\0'};\n            strcpy(var_stack[++var_top], temp);\n        } else {\n            strcpy(op2, var_stack[var_top--]);\n            strcpy(op1, var_stack[var_top--]);\n\n            if (c == '=') {\n                printf(\"MOV %s, %s\\n\", op1, op2);\n                strcpy(var_stack[++var_top], op1);\n            } else {\n                sprintf(reg, \"R%c\", reg_char++);\n                printf(\"MOV %s, %s\\n\", reg, op1);\n\n                if (c == '+') printf(\"ADD %s, %s\\n\", reg, op2);\n                if (c == '-') printf(\"SUB %s, %s\\n\", reg, op2);\n                if (c == '*') printf(\"MUL %s, %s\\n\", reg, op2);\n                if (c == '/') printf(\"DIV %s, %s\\n\", reg, op2);\n\n                strcpy(var_stack[++var_top], reg);\n            }\n        }\n    }\n}\n\n/*\nOUTPUT:\nEnter infix expression: a=b+c*d\nPostfix: abcd*+=\n\nAssembly Code:\nMOV RA, c\nMUL RA, d\nMOV RB, b\nADD RB, RA\nMOV a, RB\n*/",
+    "created": 1796656718460
+  },
+  {
+    "id": "cd_02",
+    "name": "Intermediate Code Generation (Quadruples)",
+    "lang": "c",
+    "tag": "C",
+    "desc": "Generates quadruples from an infix expression",
+    "code": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nstruct quad {\n    char op[5];\n    char arg1[10];\n    char arg2[10];\n    char res[10];\n};\n\nstruct quad q[100];\nchar inf[100], post[100];\n\nint pr(char c) {\n    if (c == '#') return -1;\n    if (c == '=') return 0;\n    if (c == '^') return 3;\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid infToPost(char inf[], char post[]) {\n    char stack[100];\n    int top = -1;\n    int i = 0, j = 0;\n    stack[++top] = '#';\n\n    while (inf[i] != '\\0') {\n        char c = inf[i];\n        if (isalnum(c)) {\n            post[j++] = c;\n        } else if (c == '(') {\n            stack[++top] = c;\n        } else if (c == ')') {\n            while (top != -1 && stack[top] != '(') {\n                post[j++] = stack[top--];\n            }\n            if (top != -1) top--;\n        } else {\n            while (top != -1 && pr(stack[top]) >= pr(c)) {\n                post[j++] = stack[top--];\n            }\n            stack[++top] = c;\n        }\n        i++;\n    }\n    while (top != -1 && stack[top] != '#') {\n        post[j++] = stack[top--];\n    }\n    post[j] = '\\0';\n}\n\nvoid genQuad(char post[], struct quad q[], int *qCount) {\n    char stack[100][10];\n    int top = -1;\n    int tcount = 1;\n    int i = 0;\n\n    while (post[i] != '\\0') {\n        char c = post[i];\n        if (isalnum(c)) {\n            char temp[2] = {c, '\\0'};\n            strcpy(stack[++top], temp);\n        } else if (c == '=') {\n            char rhs[10], lhs[10];\n            strcpy(rhs, stack[top--]);\n            strcpy(lhs, stack[top--]);\n            strcpy(q[*qCount].op, \"=\");\n            strcpy(q[*qCount].arg1, rhs);\n            strcpy(q[*qCount].arg2, \"-\");\n            strcpy(q[*qCount].res, lhs);\n            (*qCount)++;\n            strcpy(stack[++top], lhs);\n        } else {\n            char op2[10], op1[10];\n            strcpy(op2, stack[top--]);\n            strcpy(op1, stack[top--]);\n            char temp[10];\n            sprintf(temp, \"t%d\", tcount++);\n            char opStr[2] = {c, '\\0'};\n            strcpy(q[*qCount].op, opStr);\n            strcpy(q[*qCount].arg1, op1);\n            strcpy(q[*qCount].arg2, op2);\n            strcpy(q[*qCount].res, temp);\n            (*qCount)++;\n            strcpy(stack[++top], temp);\n        }\n        i++;\n    }\n}\n\nint main() {\n    int qCount = 0;\n    printf(\"Enter expression: \");\n    scanf(\"%99s\", inf);\n    infToPost(inf, post);\n    printf(\"Postfix: %s\\n\", post);\n    genQuad(post, q, &qCount);\n    printf(\"\\nQuadruples:\\n\");\n    printf(\"Op\\tArg1\\tArg2\\tResult\\n\");\n    for (int k = 0; k < qCount; k++) {\n        printf(\"%s\\t%s\\t%s\\t%s\\n\", q[k].op, q[k].arg1, q[k].arg2, q[k].res);\n    }\n    return 0;\n}",
+    "created": 1796654081741
+  },
+  {
+    "id": "cd_03",
+    "name": "Count Characters, Words & Lines",
+    "lang": "lex",
+    "tag": "Lex",
+    "desc": "Lex program to count characters, words, and lines",
+    "code": "%{\n#include <stdio.h>\nint w = 0, c = 0, l = 0;\n%}\n\n%%\n[^\\t\\n ]+   { w++; c += yyleng; }\n[\\n]        { l++; }\n.           { }\n%%\n\nint main() {\n    printf(\"Enter the input:\\n\");\n    yylex();\n    printf(\"Number of characters: %d\\n\", c);\n    printf(\"Number of words: %d\\n\", w);\n    printf(\"Number of lines: %d\\n\", l);\n    return 0;\n}\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081742
+  },
+  {
+    "id": "cd_04",
+    "name": "Convert 'abc' to 'ABC'",
+    "lang": "lex",
+    "tag": "Lex",
+    "desc": "Lex program to convert occurrences of abc to ABC",
+    "code": "%{\n#include <stdio.h>\nint v = 0, z = 0;\n%}\n\n%%\n\"abc\"   { printf(\"ABC\"); }\n%%\n\nvoid main() {\n    printf(\"Enter the input: \");\n    yylex();\n}\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081743
+  },
+  {
+    "id": "cd_05",
+    "name": "Count Vowels & Consonants",
+    "lang": "lex",
+    "tag": "Lex",
+    "desc": "Lex program to count vowels and consonants",
+    "code": "%{\n#include <stdio.h>\nint v = 0, c = 0;\n%}\n\n%%\n[aeiouAEIOU]    { v++; }\n[a-zA-Z]        { c++; }\n%%\n\nvoid main() {\n    printf(\"Enter the input: \");\n    yylex();\n    printf(\"Number of vowels: %d\", v);\n    printf(\"\\nNumber of consonants: %d\\n\", c);\n}\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081744
+  },
+  {
+    "id": "cd_06",
+    "name": "Calculator — parserYacc.y",
+    "lang": "yacc",
+    "tag": "Yacc",
+    "desc": "Calculator using Lex and Yacc (parserYacc.y)",
+    "code": "%{\n#include <stdio.h>\nint yylex();\nint flag = 0;\nvoid yyerror(const char *s);\n%}\n\n%token NUMBER\n%left '+' '-'\n%left '*' '/'\n%left '(' ')'\n\n%%\nA : E { printf(\"Result: %d\", $$); return 0; }\n  ;\nE : E '+' E { $$ = $1 + $3; }\n  | E '-' E { $$ = $1 - $3; }\n  | E '*' E { $$ = $1 * $3; }\n  | E '/' E { $$ = $1 / $3; }\n  | '(' E ')' { $$ = $2; }\n  | NUMBER { $$ = $1; }\n  ;\n%%\n\nvoid main() {\n    printf(\"Enter the expression: \");\n    yyparse();\n    if (flag == 0)\n        printf(\"\\nValid Expression\\n\");\n    else\n        printf(\"\\nInvalid Expression\\n\");\n}\n\nvoid yyerror(const char *s) {\n    printf(\"Error\");\n    flag = 1;\n}",
+    "created": 1796654081745
+  },
+  {
+    "id": "cd_07",
+    "name": "Calculator — parserLex.l",
+    "lang": "lex",
+    "tag": "Lex",
+    "desc": "Calculator using Lex and Yacc (parserLex.l)",
+    "code": "%{\n#include <stdio.h>\n#include \"y.tab.h\"\nextern int yylval;\n%}\n\n%%\n[0-9]+  { yylval = atoi(yytext); return NUMBER; }\n[\\n]    { return 0; }\n[\\t ]   ;\n.       { return yytext[0]; }\n%%\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081746
+  },
+  {
+    "id": "cd_08",
+    "name": "Identifier Validation — idYacc.y",
+    "lang": "yacc",
+    "tag": "Yacc",
+    "desc": "Identifier validation using Lex and Yacc (idYacc.y)",
+    "code": "%{\n#include <stdio.h>\nint yylex(void);\nvoid yyerror(const char *s);\nint flag = 0;\n%}\n\n%token LETTER DIGIT\n\n%%\nS : LETTER R\n  ;\nR : LETTER R\n  | DIGIT R\n  | /* empty */\n  ;\n%%\n\nint main() {\n    printf(\"Enter the identifier:\\n\");\n    yyparse();\n    if (flag == 0)\n        printf(\"Valid identifier\\n\");\n    else\n        printf(\"Invalid identifier\\n\");\n    return 0;\n}\n\nvoid yyerror(const char *s) {\n    flag = 1;\n}",
+    "created": 1796654081747
+  },
+  {
+    "id": "cd_09",
+    "name": "Identifier Validation — idLex.l",
+    "lang": "lex",
+    "tag": "Lex",
+    "desc": "Identifier validation using Lex and Yacc (idLex.l)",
+    "code": "%{\n#include \"y.tab.h\"\n%}\n\n%%\n[A-Za-z_]   { return LETTER; }\n[0-9]       { return DIGIT; }\n[\\n]        { return 0; }\n.           { return yytext[0]; }\n%%\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081748
+  },
+  {
+    "id": "cd_10",
+    "name": "Arithmetic Expression Validation — valid.y",
+    "lang": "yacc",
+    "tag": "Yacc",
+    "desc": "Arithmetic expression validation using Lex and Yacc (valid.y)",
+    "code": "%{\n#include <stdio.h>\n#include <stdlib.h>\nint yylex();\nvoid yyerror(const char *s);\n%}\n\n%token NUM ID\n%left '+' '-'\n%left '*' '/'\n\n%%\nS : E '\\n' { printf(\"Valid arithmetic expression.\\n\"); return 0; }\n  ;\nE : E '+' E\n  | E '-' E\n  | E '*' E\n  | E '/' E\n  | '(' E ')'\n  | NUM\n  | ID\n  ;\n%%\n\nint main() {\n    printf(\"Enter an arithmetic expression: \");\n    yyparse();\n    return 0;\n}\n\nvoid yyerror(const char *s) {\n    printf(\"Invalid arithmetic expression.\\n\");\n}",
+    "created": 1796654081749
+  },
+  {
+    "id": "cd_11",
+    "name": "Arithmetic Expression Validation — valid.l",
+    "lang": "lex",
+    "tag": "Lex",
+    "desc": "Arithmetic expression validation using Lex and Yacc (valid.l)",
+    "code": "%{\n#include \"y.tab.h\"\n%}\n\n%%\n[0-9]+                  { return NUM; }\n[a-zA-Z][a-zA-Z0-9]*    { return ID; }\n[\\t ]+                  ;\n\\n                      { return '\\n'; }\n.                       { return yytext[0]; }\n%%\n\nint yywrap(void) {\n    return 1;\n}",
+    "created": 1796654081750
+  },
+  {
+    "id": "cd_12",
+    "name": "Lexical Analyzer — lexical.l",
+    "lang": "lex",
+    "tag": "Lex",
+    "desc": "Lexical analyzer using Lex with sample input.c (lexical.l)",
+    "code": "%{\n#include <stdio.h>\n%}\n\n%%\n\"int\"|\"float\"|\"double\"|\"char\"|\"if\"|\"while\"  { printf(\"Keyword: %s\\n\", yytext); }\n\"+\"|\"=\"|\"*\"|\"/\"|\"%\"|\"-\"                     { printf(\"Operator: %s\\n\", yytext); }\n\"(\"|\")\"|\"{\"|\"}\"|\"[\"|\"]\"|\",\"|\";\"             { printf(\"Special char: %s\\n\", yytext); }\n\"==\"|\"!=\"|\"<\"|\">\"|\"<=\"|\">=\"                 { printf(\"Comparison Operator: %s\\n\", yytext); }\n[a-zA-Z]+                                   { printf(\"Identifier: %s\\n\", yytext); }\n[0-9]+                                      { printf(\"Number: %s\\n\", yytext); }\n[ \\t\\n]+                                    ;\n%%\n\nvoid main() {\n    FILE *fp = fopen(\"input.c\", \"r\");\n    if (fp == NULL) {\n        printf(\"Error opening file\\n\");\n        return;\n    }\n    yyin = fp;\n    yylex();\n    fclose(fp);\n}\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081751
+  },
+  {
+    "id": "cd_13",
+    "name": "Lexical Analyzer — input.c",
+    "lang": "c",
+    "tag": "C",
+    "desc": "Lexical analyzer using Lex with sample input.c (input.c (Sample Input File))",
+    "code": "int a = 25;",
+    "created": 1796654081752
+  },
+  {
+    "id": "cd_14",
+    "name": "Shift Reduce Parser",
+    "lang": "c",
+    "tag": "C",
+    "desc": "Shift Reduce Parser implementation in C",
+    "code": "#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n\nchar stack[100], input[100];\nint top = -1, i = 0;\n\nvoid push(char c) {\n    top++;\n    stack[top] = c;\n}\n\nvoid main() {\n    printf(\"Enter the input string: \");\n    scanf(\"%s\", input);\n    strcat(input, \"$\");\n    push('$');\n\n    while (1) {\n        printf(\"Stack: \");\n        for (int j = 0; j <= top; j++) {\n            printf(\"%c\", stack[j]);\n        }\n        printf(\"\\tInput: %s\\t\", &input[i]);\n\n        if (top >= 2 && stack[top - 2] == '(' && stack[top - 1] == 'E' && stack[top] == ')') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->(E)\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '*' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E*E\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '+' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E+E\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '-' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E-E\\n\");\n            continue;\n        }\n        if (top >= 1 && stack[top] == 'i') {\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->id\\n\");\n            continue;\n        }\n        if (top == 1 && stack[0] == '$' && stack[1] == 'E' && input[i] == '$') {\n            printf(\"\\tAction: Accept\\n\");\n            break;\n        }\n        if (input[i] != '$') {\n            push(input[i]);\n            i++;\n            printf(\"\\tAction: Shift\\n\");\n        } else {\n            printf(\"\\tAction: Reject\\n\");\n            break;\n        }\n    }\n}",
+    "created": 1796654081753
+  }
+];
   </script>
 </head>
 
