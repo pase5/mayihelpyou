@@ -11,175 +11,130 @@
   <script>
     window.SNIPPETS = [
   {
-    "id": "mmajw2p01b8j40uls",
-    "name": "DV",
-    "lang": "python",
-    "tag": "",
-    "desc": "",
-    "code": "VXDD",
-    "created": 1772538892452
+    "id": "cd_01",
+    "name": "Infix to Assembly Code Generation",
+    "lang": "c",
+    "tag": "Compiler Design",
+    "desc": "Converts infix expression to postfix and generates assembly code",
+    "code": "#include <ctype.h>\n#include <stdio.h>\n#include <string.h>\n\nchar inf[100], post[100];\n\nint pr(char c) {\n    if (c == '#') return -1;\n    if (c == '=') return 0;\n    if (c == '^') return 3;\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid infToPost(char inf[], char post[]) {\n    char stack[100];\n    int top = -1;\n    int i = 0, j = 0;\n    stack[++top] = '#';\n\n    while (inf[i] != '\\0') {\n        char c = inf[i];\n        if (isalnum((unsigned char)c)) {\n            post[j++] = c;\n        } else if (c == '(') {\n            stack[++top] = c;\n        } else if (c == ')') {\n            while (top != -1 && stack[top] != '(') {\n                post[j++] = stack[top--];\n            }\n            if (top != -1) top--;\n        } else {\n            while (top != -1 && pr(stack[top]) >= pr(c)) {\n                post[j++] = stack[top--];\n            }\n            stack[++top] = c;\n        }\n        i++;\n    }\n    while (top != -1 && stack[top] != '#') {\n        post[j++] = stack[top--];\n    }\n    post[j] = '\\0';\n}\n\nvoid generateAssembly(char postfix[]) {\n    char operandStack[100][20];\n    int operandTop = -1;\n    char temp[20], op1[20], op2[20];\n    char reg = 'A';\n\n    for (int i = 0; postfix[i] != '\\0'; i++) {\n        char ch = postfix[i];\n        if (isalnum((unsigned char)ch)) {\n            operandStack[++operandTop][0] = ch;\n            operandStack[operandTop][1] = '\\0';\n        } else if (ch == '=') {\n            if (operandTop < 1) {\n                printf(\"Invalid expression\\n\");\n                return;\n            }\n            strcpy(op2, operandStack[operandTop--]);\n            strcpy(op1, operandStack[operandTop--]);\n            printf(\"MOV %s, %s\\n\", op1, op2);\n            strcpy(operandStack[++operandTop], op1);\n        } else {\n            if (operandTop < 1) {\n                printf(\"Invalid expression\\n\");\n                return;\n            }\n            strcpy(op2, operandStack[operandTop--]);\n            strcpy(op1, operandStack[operandTop--]);\n            sprintf(temp, \"R%c\", reg);\n            printf(\"MOV %s, %s\\n\", temp, op1);\n\n            if (ch == '+')\n                printf(\"ADD %s, %s\\n\", temp, op2);\n            else if (ch == '-')\n                printf(\"SUB %s, %s\\n\", temp, op2);\n            else if (ch == '*')\n                printf(\"MUL %s, %s\\n\", temp, op2);\n            else if (ch == '/')\n                printf(\"DIV %s, %s\\n\", temp, op2);\n            else {\n                printf(\"Unsupported operator: %c\\n\", ch);\n                return;\n            }\n            strcpy(operandStack[++operandTop], temp);\n            reg++;\n        }\n    }\n    if (operandTop >= 0) {\n        printf(\"\\nFinal result stored in %s\\n\", operandStack[operandTop]);\n    }\n}\n\nint main() {\n    char infix[100];\n    char postfix[100];\n    printf(\"Enter infix expression:\\n\");\n    scanf(\"%99s\", infix);\n    infToPost(infix, postfix);\n    printf(\"\\nPostfix Expression: %s\\n\", postfix);\n    printf(\"\\nAssembly code:\\n\");\n    generateAssembly(postfix);\n    return 0;\n}",
+    "created": 1796654081740
   },
   {
-    "id": "mmai0n7p6m67xkd9udt",
-    "name": "test",
+    "id": "cd_02",
+    "name": "Intermediate Code Generation (Quadruples)",
     "lang": "c",
-    "tag": "",
-    "desc": "",
-    "code": "hello moyo",
-    "created": 1772535746437
+    "tag": "Compiler Design",
+    "desc": "Generates quadruples from an infix expression",
+    "code": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nstruct quad {\n    char op[5];\n    char arg1[10];\n    char arg2[10];\n    char res[10];\n};\n\nstruct quad q[100];\nchar inf[100], post[100];\n\nint pr(char c) {\n    if (c == '#') return -1;\n    if (c == '=') return 0;\n    if (c == '^') return 3;\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid infToPost(char inf[], char post[]) {\n    char stack[100];\n    int top = -1;\n    int i = 0, j = 0;\n    stack[++top] = '#';\n\n    while (inf[i] != '\\0') {\n        char c = inf[i];\n        if (isalnum(c)) {\n            post[j++] = c;\n        } else if (c == '(') {\n            stack[++top] = c;\n        } else if (c == ')') {\n            while (top != -1 && stack[top] != '(') {\n                post[j++] = stack[top--];\n            }\n            if (top != -1) top--;\n        } else {\n            while (top != -1 && pr(stack[top]) >= pr(c)) {\n                post[j++] = stack[top--];\n            }\n            stack[++top] = c;\n        }\n        i++;\n    }\n    while (top != -1 && stack[top] != '#') {\n        post[j++] = stack[top--];\n    }\n    post[j] = '\\0';\n}\n\nvoid genQuad(char post[], struct quad q[], int *qCount) {\n    char stack[100][10];\n    int top = -1;\n    int tcount = 1;\n    int i = 0;\n\n    while (post[i] != '\\0') {\n        char c = post[i];\n        if (isalnum(c)) {\n            char temp[2] = {c, '\\0'};\n            strcpy(stack[++top], temp);\n        } else if (c == '=') {\n            char rhs[10], lhs[10];\n            strcpy(rhs, stack[top--]);\n            strcpy(lhs, stack[top--]);\n            strcpy(q[*qCount].op, \"=\");\n            strcpy(q[*qCount].arg1, rhs);\n            strcpy(q[*qCount].arg2, \"-\");\n            strcpy(q[*qCount].res, lhs);\n            (*qCount)++;\n            strcpy(stack[++top], lhs);\n        } else {\n            char op2[10], op1[10];\n            strcpy(op2, stack[top--]);\n            strcpy(op1, stack[top--]);\n            char temp[10];\n            sprintf(temp, \"t%d\", tcount++);\n            char opStr[2] = {c, '\\0'};\n            strcpy(q[*qCount].op, opStr);\n            strcpy(q[*qCount].arg1, op1);\n            strcpy(q[*qCount].arg2, op2);\n            strcpy(q[*qCount].res, temp);\n            (*qCount)++;\n            strcpy(stack[++top], temp);\n        }\n        i++;\n    }\n}\n\nint main() {\n    int qCount = 0;\n    printf(\"Enter expression: \");\n    scanf(\"%99s\", inf);\n    infToPost(inf, post);\n    printf(\"Postfix: %s\\n\", post);\n    genQuad(post, q, &qCount);\n    printf(\"\\nQuadruples:\\n\");\n    printf(\"Op\\tArg1\\tArg2\\tResult\\n\");\n    for (int k = 0; k < qCount; k++) {\n        printf(\"%s\\t%s\\t%s\\t%s\\n\", q[k].op, q[k].arg1, q[k].arg2, q[k].res);\n    }\n    return 0;\n}",
+    "created": 1796654081741
   },
   {
-    "id": "code_01",
-    "name": "Stop and Wait Client",
+    "id": "cd_03",
+    "name": "Count Characters, Words & Lines (Lex)",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Implementation of Stop and Wait protocol (Client side)",
-    "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n#include <arpa/inet.h>\n#include <sys/socket.h>\n\n#define timeoutValue 5\n\nint main() {\n    char *ip = \"127.0.0.100\";\n    int port = 5578;\n\n    int sockfd;\n    struct sockaddr_in addr;\n    char buffer[1024];\n    socklen_t addr_size;\n\n    sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n\n    memset(&addr, '\\0', sizeof(addr));\n    addr.sin_family = AF_INET;\n    addr.sin_port = htons(port);\n    addr.sin_addr.s_addr = inet_addr(ip);\n\n    int packetCounter = 1;\n\n    while(packetCounter <= 7) {\n        bzero(buffer, 1024);\n        sprintf(buffer, \"%d\", packetCounter);\n\n        printf(\"Client: Sending packet %s\\n\", buffer);\n\n        sendto(sockfd, buffer, 1024, 0,\n               (struct sockaddr*)&addr, sizeof(addr));\n\n        struct timeval timeout;\n        timeout.tv_sec = timeoutValue;\n        timeout.tv_usec = 0;\n\n        setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO,\n                   &timeout, sizeof(timeout));\n\n        bzero(buffer, 1024);\n        addr_size = sizeof(addr);\n\n        int rec = recvfrom(sockfd, buffer, 1024, 0,\n                           (struct sockaddr*)&addr, &addr_size);\n\n        if(rec < 0)\n            printf(\"Client: Timeout! Resending...\\n\");\n        else {\n            printf(\"Client: ACK received for %s\\n\", buffer);\n            packetCounter++;\n        }\n\n        sleep(1);\n    }\n}",
-    "created": 1772539000001
+    "tag": "Compiler Design",
+    "desc": "Lex program to count characters, words, and lines",
+    "code": "%{\n#include <stdio.h>\nint w = 0, c = 0, l = 0;\n%}\n\n%%\n[^\\t\\n ]+   { w++; c += yyleng; }\n[\\n]        { l++; }\n.           { }\n%%\n\nint main() {\n    printf(\"Enter the input:\\n\");\n    yylex();\n    printf(\"Number of characters: %d\\n\", c);\n    printf(\"Number of words: %d\\n\", w);\n    printf(\"Number of lines: %d\\n\", l);\n    return 0;\n}\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081742
   },
   {
-    "id": "code_02",
-    "name": "Stop and Wait Server",
+    "id": "cd_04",
+    "name": "Convert abc to ABC (Lex)",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Implementation of Stop and Wait protocol (Server side)",
-    "code": "#include <stdio.h>\n#include <string.h>\n#include <time.h>\n#include <sys/socket.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n#include <stdlib.h>\n\nint main() {\n    char *ip = \"127.0.0.100\";\n    int port = 5578, x = 0;\n\n    srand(time(0));\n\n    int sockfd;\n    struct sockaddr_in server_addr, client_addr;\n    char buffer[1024];\n    socklen_t addr_size;\n\n    sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n\n    memset(&server_addr, '\\0', sizeof(server_addr));\n    server_addr.sin_family = AF_INET;\n    server_addr.sin_port = htons(port);\n    server_addr.sin_addr.s_addr = inet_addr(ip);\n\n    bind(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr));\n\n    while(1) {\n        bzero(buffer, 1024);\n        addr_size = sizeof(client_addr);\n\n        recvfrom(sockfd, buffer, 1024, 0,\n                 (struct sockaddr*)&client_addr, &addr_size);\n\n        if(atoi(buffer) != x)\n            printf(\"Server: Received packet %s\\n\", buffer);\n        else\n            printf(\"Server: Duplicate packet %s\\n\", buffer);\n\n        x = atoi(buffer);\n\n        sleep(1);\n\n        if(rand() % 2 == 0) {\n            printf(\"Server: Sending ACK %s\\n\", buffer);\n            sendto(sockfd, buffer, 1024, 0,\n                   (struct sockaddr*)&client_addr, sizeof(client_addr));\n        }\n    }\n}",
-    "created": 1772539000002
+    "tag": "Compiler Design",
+    "desc": "Lex program to convert occurrences of abc to ABC",
+    "code": "%{\n#include <stdio.h>\nint v = 0, z = 0;\n%}\n\n%%\n\"abc\"   { printf(\"ABC\"); }\n%%\n\nvoid main() {\n    printf(\"Enter the input: \");\n    yylex();\n}\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081743
   },
   {
-    "id": "code_03",
-    "name": "Distance Vector Routing",
+    "id": "cd_05",
+    "name": "Count Vowels & Consonants (Lex)",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Distance Vector Algorithm for dynamic routing",
-    "code": "// distance_vector.c\n\n#include <stdio.h>\n\n#define MAX 10\n#define INF 999\n\nint main() {\n\n    int n;                      // number of nodes\n    int cost[MAX][MAX];         // cost matrix\n    int dist[MAX][MAX];         // distance vector\n    int i, j, k;\n\n    printf(\"Enter number of nodes: \");\n    scanf(\"%d\", &n);\n\n    printf(\"Enter cost matrix:\\n\");\n\n    for(i = 0; i < n; i++) {\n        for(j = 0; j < n; j++) {\n            scanf(\"%d\", &cost[i][j]);\n\n            // If no direct path, use INF\n            if(cost[i][j] == 0 && i != j)\n                cost[i][j] = INF;\n\n            dist[i][j] = cost[i][j];\n        }\n    }\n\n    // Distance Vector Algorithm\n    for(k = 0; k < n; k++) {\n        for(i = 0; i < n; i++) {\n            for(j = 0; j < n; j++) {\n\n                if(dist[i][j] > dist[i][k] + dist[k][j]) {\n                    dist[i][j] = dist[i][k] + dist[k][j];\n                }\n            }\n        }\n    }\n\n    printf(\"\\nFinal Distance Vector Table:\\n\");\n\n    for(i = 0; i < n; i++) {\n        printf(\"\\nRouter %d:\\n\", i);\n        for(j = 0; j < n; j++) {\n            printf(\"To %d -> %d\\n\", j, dist[i][j]);\n        }\n    }\n\n    return 0;\n}",
-    "created": 1772539000003
+    "tag": "Compiler Design",
+    "desc": "Lex program to count vowels and consonants",
+    "code": "%{\n#include <stdio.h>\nint v = 0, c = 0;\n%}\n\n%%\n[aeiouAEIOU]    { v++; }\n[a-zA-Z]        { c++; }\n%%\n\nvoid main() {\n    printf(\"Enter the input: \");\n    yylex();\n    printf(\"Number of vowels: %d\", v);\n    printf(\"\\nNumber of consonants: %d\\n\", c);\n}\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081744
   },
   {
-    "id": "code_04",
-    "name": "FTP Client",
+    "id": "cd_06",
+    "name": "Calculator — parserYacc.y",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Simple FTP Client using TCP sockets",
-    "code": "// ftp_client.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n\n#define PORT 9000\n#define SIZE 1024\n\nint main() {\n\n    int sock;\n    struct sockaddr_in server_addr;\n    char buffer[SIZE];\n\n    sock = socket(AF_INET, SOCK_STREAM, 0);\n\n    server_addr.sin_family = AF_INET;\n    server_addr.sin_port = htons(PORT);\n    server_addr.sin_addr.s_addr =\n        inet_addr(\"127.0.0.1\");\n\n    connect(sock, (struct sockaddr*)&server_addr,\n            sizeof(server_addr));\n\n    printf(\"Enter filename to download: \");\n    scanf(\"%s\", buffer);\n\n    send(sock, buffer, SIZE, 0);\n\n    printf(\"\\nFile Content:\\n\\n\");\n\n    while(recv(sock, buffer, SIZE, 0) > 0) {\n        printf(\"%s\", buffer);\n        bzero(buffer, SIZE);\n    }\n\n    close(sock);\n\n    return 0;\n}",
-    "created": 1772539000004
+    "tag": "Compiler Design",
+    "desc": "Calculator using Lex and Yacc (parserYacc.y)",
+    "code": "%{\n#include <stdio.h>\nint yylex();\nint flag = 0;\nvoid yyerror(const char *s);\n%}\n\n%token NUMBER\n%left '+' '-'\n%left '*' '/'\n%left '(' ')'\n\n%%\nA : E { printf(\"Result: %d\", $$); return 0; }\n  ;\nE : E '+' E { $$ = $1 + $3; }\n  | E '-' E { $$ = $1 - $3; }\n  | E '*' E { $$ = $1 * $3; }\n  | E '/' E { $$ = $1 / $3; }\n  | '(' E ')' { $$ = $2; }\n  | NUMBER { $$ = $1; }\n  ;\n%%\n\nvoid main() {\n    printf(\"Enter the expression: \");\n    yyparse();\n    if (flag == 0)\n        printf(\"\\nValid Expression\\n\");\n    else\n        printf(\"\\nInvalid Expression\\n\");\n}\n\nvoid yyerror(const char *s) {\n    printf(\"Error\");\n    flag = 1;\n}",
+    "created": 1796654081745
   },
   {
-    "id": "code_05",
-    "name": "FTP Server",
+    "id": "cd_07",
+    "name": "Calculator — parserLex.l",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Simple FTP Server using TCP sockets",
-    "code": "// ftp_server.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n\n#define PORT 9000\n#define SIZE 1024\n\nint main() {\n\n    int server_fd, new_socket;\n    struct sockaddr_in address;\n    char buffer[SIZE];\n    FILE *fp;\n\n    server_fd = socket(AF_INET, SOCK_STREAM, 0);\n\n    address.sin_family = AF_INET;\n    address.sin_port = htons(PORT);\n    address.sin_addr.s_addr = INADDR_ANY;\n\n    bind(server_fd, (struct sockaddr*)&address,\n         sizeof(address));\n\n    listen(server_fd, 5);\n\n    printf(\"FTP Server Started...\\n\");\n\n    new_socket = accept(server_fd, NULL, NULL);\n\n    bzero(buffer, SIZE);\n\n    // Receive filename\n    recv(new_socket, buffer, SIZE, 0);\n\n    printf(\"Client requested file: %s\\n\", buffer);\n\n    fp = fopen(buffer, \"r\");\n\n    if(fp == NULL) {\n        strcpy(buffer, \"File not found\");\n        send(new_socket, buffer, SIZE, 0);\n    }\n    else {\n        while(fgets(buffer, SIZE, fp) != NULL) {\n            send(new_socket, buffer, SIZE, 0);\n            bzero(buffer, SIZE);\n        }\n        fclose(fp);\n    }\n\n    close(new_socket);\n    close(server_fd);\n\n    return 0;\n}",
-    "created": 1772539000005
+    "tag": "Compiler Design",
+    "desc": "Calculator using Lex and Yacc (parserLex.l)",
+    "code": "%{\n#include <stdio.h>\n#include \"y.tab.h\"\nextern int yylval;\n%}\n\n%%\n[0-9]+  { yylval = atoi(yytext); return NUMBER; }\n[\\n]    { return 0; }\n[\\t ]   ;\n.       { return yytext[0]; }\n%%\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081746
   },
   {
-    "id": "code_06",
-    "name": "Go-Back-N Server",
+    "id": "cd_08",
+    "name": "Identifier Validation — idYacc.y",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Implementation of Go-Back-N Protocol (Server side)",
-    "code": "// go_back_n_server.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n#include <time.h>\n\n#define PORT 8080\n#define SIZE 1024\n\nint main() {\n\n    int sockfd;\n    struct sockaddr_in server_addr, client_addr;\n    char buffer[SIZE];\n    socklen_t addr_size;\n\n    int expected_seq = 0;\n\n    srand(time(0));\n\n    sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n\n    server_addr.sin_family = AF_INET;\n    server_addr.sin_port = htons(PORT);\n    server_addr.sin_addr.s_addr = INADDR_ANY;\n\n    bind(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr));\n\n    printf(\"Go-Back-N Server Started...\\n\");\n\n    while(1) {\n\n        addr_size = sizeof(client_addr);\n        bzero(buffer, SIZE);\n\n        recvfrom(sockfd, buffer, SIZE, 0,\n                 (struct sockaddr*)&client_addr, &addr_size);\n\n        int seq = atoi(buffer);\n\n        printf(\"Received Packet: %d\\n\", seq);\n\n        // Simulate random packet loss\n        if(rand() % 5 == 0) {\n            printf(\"Packet %d Lost (Simulated)\\n\\n\", seq);\n            continue;\n        }\n\n        if(seq == expected_seq) {\n            printf(\"Sending ACK: %d\\n\\n\", seq);\n            sprintf(buffer, \"%d\", seq);\n\n            sendto(sockfd, buffer, SIZE, 0,\n                   (struct sockaddr*)&client_addr, addr_size);\n\n            expected_seq++;\n        }\n        else {\n            printf(\"Discarding Packet %d (Out of Order)\\n\\n\", seq);\n        }\n    }\n\n    close(sockfd);\n    return 0;\n}",
-    "created": 1772539000006
+    "tag": "Compiler Design",
+    "desc": "Identifier validation using Lex and Yacc (idYacc.y)",
+    "code": "%{\n#include <stdio.h>\nint yylex(void);\nvoid yyerror(const char *s);\nint flag = 0;\n%}\n\n%token LETTER DIGIT\n\n%%\nS : LETTER R\n  ;\nR : LETTER R\n  | DIGIT R\n  | /* empty */\n  ;\n%%\n\nint main() {\n    printf(\"Enter the identifier:\\n\");\n    yyparse();\n    if (flag == 0)\n        printf(\"Valid identifier\\n\");\n    else\n        printf(\"Invalid identifier\\n\");\n    return 0;\n}\n\nvoid yyerror(const char *s) {\n    flag = 1;\n}",
+    "created": 1796654081747
   },
   {
-    "id": "code_07",
-    "name": "Go-Back-N Client",
+    "id": "cd_09",
+    "name": "Identifier Validation — idLex.l",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Implementation of Go-Back-N Protocol (Client side)",
-    "code": "// go_back_n_client.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n#include <sys/time.h>\n\n#define PORT 8080\n#define SIZE 1024\n#define WINDOW_SIZE 4\n#define TOTAL_PACKETS 10\n#define TIMEOUT 3\n\nint main() {\n\n    int sockfd;\n    struct sockaddr_in server_addr;\n    char buffer[SIZE];\n    socklen_t addr_size;\n\n    sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n\n    server_addr.sin_family = AF_INET;\n    server_addr.sin_port = htons(PORT);\n    server_addr.sin_addr.s_addr = inet_addr(\"127.0.0.1\");\n\n    int base = 0;\n    int next_seq = 0;\n\n    struct timeval timeout;\n    timeout.tv_sec = TIMEOUT;\n    timeout.tv_usec = 0;\n\n    setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO,\n               &timeout, sizeof(timeout));\n\n    printf(\"Go-Back-N Client Started...\\n\");\n\n    while(base < TOTAL_PACKETS) {\n\n        // Send packets within window\n        while(next_seq < base + WINDOW_SIZE &&\n              next_seq < TOTAL_PACKETS) {\n\n            sprintf(buffer, \"%d\", next_seq);\n            printf(\"Sending Packet: %d\\n\", next_seq);\n\n            sendto(sockfd, buffer, SIZE, 0,\n                   (struct sockaddr*)&server_addr,\n                   sizeof(server_addr));\n\n            next_seq++;\n        }\n\n        // Wait for ACK\n        addr_size = sizeof(server_addr);\n        bzero(buffer, SIZE);\n\n        int recv_status = recvfrom(sockfd, buffer, SIZE, 0,\n                                   (struct sockaddr*)&server_addr,\n                                   &addr_size);\n\n        if(recv_status < 0) {\n            // Timeout\n            printf(\"\\nTimeout! Resending from Packet %d\\n\\n\", base);\n            next_seq = base;\n        }\n        else {\n            int ack = atoi(buffer);\n            printf(\"Received ACK: %d\\n\\n\", ack);\n            base = ack + 1;\n        }\n    }\n\n    printf(\"All packets sent successfully.\\n\");\n\n    close(sockfd);\n    return 0;\n}",
-    "created": 1772539000007
+    "tag": "Compiler Design",
+    "desc": "Identifier validation using Lex and Yacc (idLex.l)",
+    "code": "%{\n#include \"y.tab.h\"\n%}\n\n%%\n[A-Za-z_]   { return LETTER; }\n[0-9]       { return DIGIT; }\n[\\n]        { return 0; }\n.           { return yytext[0]; }\n%%\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081748
   },
   {
-    "id": "code_08",
-    "name": "Leaky Bucket Algorithm",
+    "id": "cd_10",
+    "name": "Arithmetic Expression Validation — valid.y",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Simulation of Leaky Bucket traffic shaping algorithm",
-    "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main() {\n\n    int bucket_size, output_rate;\n    int n, i;\n    int incoming, bucket_content = 0;\n\n    printf(\"Enter Bucket Size: \");\n    scanf(\"%d\", &bucket_size);\n\n    printf(\"Enter Output Rate: \");\n    scanf(\"%d\", &output_rate);\n\n    printf(\"Enter number of time intervals: \");\n    scanf(\"%d\", &n);\n\n    for(i = 1; i <= n; i++) {\n\n        printf(\"\\nEnter incoming packets at time %d: \", i);\n        scanf(\"%d\", &incoming);\n\n        // Add incoming packets\n        bucket_content += incoming;\n\n        if(bucket_content > bucket_size) {\n            printf(\"Bucket Overflow! %d packets discarded\\n\",\n                   bucket_content - bucket_size);\n            bucket_content = bucket_size;\n        }\n\n        printf(\"Packets in bucket before leak: %d\\n\",\n               bucket_content);\n\n        // Leak packets\n        if(bucket_content < output_rate)\n            bucket_content = 0;\n        else\n            bucket_content -= output_rate;\n\n        printf(\"Packets in bucket after leak: %d\\n\",\n               bucket_content);\n    }\n\n    return 0;\n}",
-    "created": 1772539000008
+    "tag": "Compiler Design",
+    "desc": "Arithmetic expression validation using Lex and Yacc (valid.y)",
+    "code": "%{\n#include <stdio.h>\n#include <stdlib.h>\nint yylex();\nvoid yyerror(const char *s);\n%}\n\n%token NUM ID\n%left '+' '-'\n%left '*' '/'\n\n%%\nS : E '\\n' { printf(\"Valid arithmetic expression.\\n\"); return 0; }\n  ;\nE : E '+' E\n  | E '-' E\n  | E '*' E\n  | E '/' E\n  | '(' E ')'\n  | NUM\n  | ID\n  ;\n%%\n\nint main() {\n    printf(\"Enter an arithmetic expression: \");\n    yyparse();\n    return 0;\n}\n\nvoid yyerror(const char *s) {\n    printf(\"Invalid arithmetic expression.\\n\");\n}",
+    "created": 1796654081749
   },
   {
-    "id": "code_09",
-    "name": "Link State Routing (Dijkstra)",
+    "id": "cd_11",
+    "name": "Arithmetic Expression Validation — valid.l",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Link State Algorithm for finding shortest paths",
-    "code": "// link_state.c\n\n#include <stdio.h>\n\n#define MAX 10\n#define INF 999\n\nint main() {\n\n    int n;\n    int cost[MAX][MAX];\n    int dist[MAX];\n    int visited[MAX];\n    int i, j, u, min;\n\n    printf(\"Enter number of nodes: \");\n    scanf(\"%d\", &n);\n\n    printf(\"Enter cost matrix:\\n\");\n\n    for(i = 0; i < n; i++) {\n        for(j = 0; j < n; j++) {\n            scanf(\"%d\", &cost[i][j]);\n\n            if(cost[i][j] == 0 && i != j)\n                cost[i][j] = INF;\n        }\n    }\n\n    int source;\n    printf(\"Enter source node: \");\n    scanf(\"%d\", &source);\n\n    // Initialize\n    for(i = 0; i < n; i++) {\n        dist[i] = cost[source][i];\n        visited[i] = 0;\n    }\n\n    visited[source] = 1;\n    dist[source] = 0;\n\n    // Dijkstra's Algorithm\n    for(i = 1; i < n; i++) {\n\n        min = INF;\n\n        for(j = 0; j < n; j++) {\n            if(!visited[j] && dist[j] < min) {\n                min = dist[j];\n                u = j;\n            }\n        }\n\n        visited[u] = 1;\n\n        for(j = 0; j < n; j++) {\n            if(!visited[j] &&\n               dist[j] > dist[u] + cost[u][j]) {\n                dist[j] = dist[u] + cost[u][j];\n            }\n        }\n    }\n\n    printf(\"\\nShortest Path from Node %d:\\n\", source);\n\n    for(i = 0; i < n; i++) {\n        printf(\"To %d -> %d\\n\", i, dist[i]);\n    }\n\n    return 0;\n}",
-    "created": 1772539000009
+    "tag": "Compiler Design",
+    "desc": "Arithmetic expression validation using Lex and Yacc (valid.l)",
+    "code": "%{\n#include \"y.tab.h\"\n%}\n\n%%\n[0-9]+                  { return NUM; }\n[a-zA-Z][a-zA-Z0-9]*    { return ID; }\n[\\t ]+                  ;\n\\n                      { return '\\n'; }\n.                       { return yytext[0]; }\n%%\n\nint yywrap(void) {\n    return 1;\n}",
+    "created": 1796654081750
   },
   {
-    "id": "code_10",
-    "name": "Selective Repeat Client",
+    "id": "cd_12",
+    "name": "Lexical Analyzer — lexical.l",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Implementation of Selective Repeat Protocol (Client side)",
-    "code": "// selective_repeat_client.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n#include <sys/time.h>\n\n#define PORT 9090\n#define SIZE 1024\n#define WINDOW_SIZE 4\n#define TOTAL_PACKETS 10\n#define TIMEOUT 3\n\nint main() {\n\n    int sockfd;\n    struct sockaddr_in server_addr;\n    char buffer[SIZE];\n    socklen_t addr_size;\n\n    sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n\n    server_addr.sin_family = AF_INET;\n    server_addr.sin_port = htons(PORT);\n    server_addr.sin_addr.s_addr = inet_addr(\"127.0.0.1\");\n\n    int base = 0;\n    int acked[TOTAL_PACKETS] = {0};\n\n    struct timeval timeout;\n    timeout.tv_sec = TIMEOUT;\n    timeout.tv_usec = 0;\n\n    setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO,\n               &timeout, sizeof(timeout));\n\n    printf(\"Selective Repeat Client Started...\\n\");\n\n    while(base < TOTAL_PACKETS) {\n\n        // Send packets inside window\n        for(int i = base;\n            i < base + WINDOW_SIZE && i < TOTAL_PACKETS;\n            i++) {\n\n            if(!acked[i]) {\n                sprintf(buffer, \"%d\", i);\n                printf(\"Sending Packet: %d\\n\", i);\n\n                sendto(sockfd, buffer, SIZE, 0,\n                       (struct sockaddr*)&server_addr,\n                       sizeof(server_addr));\n            }\n        }\n\n        // Receive ACK\n        addr_size = sizeof(server_addr);\n        bzero(buffer, SIZE);\n\n        int recv_status = recvfrom(sockfd, buffer, SIZE, 0,\n                                   (struct sockaddr*)&server_addr,\n                                   &addr_size);\n\n        if(recv_status < 0) {\n            printf(\"Timeout! Resending unacked packets...\\n\\n\");\n        }\n        else {\n            int ack = atoi(buffer);\n            printf(\"Received ACK: %d\\n\\n\", ack);\n            acked[ack] = 1;\n\n            // Slide window forward\n            while(acked[base] && base < TOTAL_PACKETS) {\n                base++;\n            }\n        }\n    }\n\n    printf(\"All packets sent successfully.\\n\");\n\n    close(sockfd);\n    return 0;\n}",
-    "created": 1772539000010
+    "tag": "Compiler Design",
+    "desc": "Lexical analyzer using Lex with sample input.c (lexical.l)",
+    "code": "%{\n#include <stdio.h>\n%}\n\n%%\n\"int\"|\"float\"|\"double\"|\"char\"|\"if\"|\"while\"  { printf(\"Keyword: %s\\n\", yytext); }\n\"+\"|\"=\"|\"*\"|\"/\"|\"%\"|\"-\"                     { printf(\"Operator: %s\\n\", yytext); }\n\"(\"|\")\"|\"{\"|\"}\"|\"[\"|\"]\"|\",\"|\";\"             { printf(\"Special char: %s\\n\", yytext); }\n\"==\"|\"!=\"|\"<\"|\">\"|\"<=\"|\">=\"                 { printf(\"Comparison Operator: %s\\n\", yytext); }\n[a-zA-Z]+                                   { printf(\"Identifier: %s\\n\", yytext); }\n[0-9]+                                      { printf(\"Number: %s\\n\", yytext); }\n[ \\t\\n]+                                    ;\n%%\n\nvoid main() {\n    FILE *fp = fopen(\"input.c\", \"r\");\n    if (fp == NULL) {\n        printf(\"Error opening file\\n\");\n        return;\n    }\n    yyin = fp;\n    yylex();\n    fclose(fp);\n}\n\nint yywrap() {\n    return 1;\n}",
+    "created": 1796654081751
   },
   {
-    "id": "code_11",
-    "name": "Selective Repeat Server",
+    "id": "cd_13",
+    "name": "Lexical Analyzer — input.c",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Implementation of Selective Repeat Protocol (Server side)",
-    "code": "// selective_repeat_server.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n#include <time.h>\n\n#define PORT 9090\n#define SIZE 1024\n#define WINDOW_SIZE 4\n\nint main() {\n\n    int sockfd;\n    struct sockaddr_in server_addr, client_addr;\n    char buffer[SIZE];\n    socklen_t addr_size;\n\n    int received[100] = {0};   // store received packets\n\n    srand(time(0));\n\n    sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n\n    server_addr.sin_family = AF_INET;\n    server_addr.sin_port = htons(PORT);\n    server_addr.sin_addr.s_addr = INADDR_ANY;\n\n    bind(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr));\n\n    printf(\"Selective Repeat Server Started...\\n\");\n\n    while(1) {\n\n        addr_size = sizeof(client_addr);\n        bzero(buffer, SIZE);\n\n        recvfrom(sockfd, buffer, SIZE, 0,\n                 (struct sockaddr*)&client_addr, &addr_size);\n\n        int seq = atoi(buffer);\n\n        printf(\"Received Packet: %d\\n\", seq);\n\n        // Simulate packet loss\n        if(rand() % 5 == 0) {\n            printf(\"Packet %d Lost (Simulated)\\n\\n\", seq);\n            continue;\n        }\n\n        if(received[seq] == 0) {\n            received[seq] = 1;\n            printf(\"Stored Packet %d\\n\", seq);\n        }\n\n        // Send ACK for that specific packet\n        sprintf(buffer, \"%d\", seq);\n        sendto(sockfd, buffer, SIZE, 0,\n               (struct sockaddr*)&client_addr, addr_size);\n\n        printf(\"Sent ACK: %d\\n\\n\", seq);\n    }\n\n    close(sockfd);\n    return 0;\n}",
-    "created": 1772539000011
+    "tag": "Compiler Design",
+    "desc": "Lexical analyzer using Lex with sample input.c (input.c (Sample Input File))",
+    "code": "int a = 25;",
+    "created": 1796654081752
   },
   {
-    "id": "code_12",
-    "name": "SMTP Client",
+    "id": "cd_14",
+    "name": "Shift Reduce Parser",
     "lang": "c",
-    "tag": "Networking",
-    "desc": "Simplified SMTP Client for sending test mail",
-    "code": "// smtp_client_lab.c\n#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n#include <unistd.h>\n#include <arpa/inet.h>\n\n#define PORT 2525\n#define SIZE 1024\n\nint main() {\n    int sock;\n    struct sockaddr_in server;\n    char buffer[SIZE];\n\n    sock = socket(AF_INET, SOCK_STREAM, 0);\n\n    server.sin_family = AF_INET;\n    server.sin_port = htons(PORT);\n    server.sin_addr.s_addr = inet_addr(\"127.0.0.1\");\n\n    connect(sock, (struct sockaddr*)&server, sizeof(server));\n\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server: %s\", buffer);\n\n    // HELO\n    strcpy(buffer, \"HELO localhost\\r\\n\");\n    send(sock, buffer, strlen(buffer), 0);\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server: %s\", buffer);\n\n    // MAIL FROM\n    strcpy(buffer, \"MAIL FROM:<a@a.com>\\r\\n\");\n    send(sock, buffer, strlen(buffer), 0);\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server: %s\", buffer);\n\n    // RCPT TO\n    strcpy(buffer, \"RCPT TO:<b@b.com>\\r\\n\");\n    send(sock, buffer, strlen(buffer), 0);\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server: %s\", buffer);\n\n    // DATA\n    strcpy(buffer, \"DATA\\r\\n\");\n    send(sock, buffer, strlen(buffer), 0);\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server: %s\", buffer);\n\n    // Message\n    strcpy(buffer, \"This is test mail\\r\\n.\\r\\n\");\n    send(sock, buffer, strlen(buffer), 0);\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server: %s\", buffer);\n\n    // QUIT\n    strcpy(buffer, \"QUIT\\r\\n\");\n    send(sock, buffer, strlen(buffer), 0);\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server: %s\", buffer);\n\n    close(sock);\n    return 0;\n}",
-    "created": 1772539000012
-  },
-  {
-    "id": "code_13",
-    "name": "UDP Client",
-    "lang": "c",
-    "tag": "Networking",
-    "desc": "Simple UDP Client for sending and receiving data",
-    "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <sys/types.h>\n#include <arpa/inet.h>\nvoid main()\n{\n char *ip = \"127.0.0.1\";\n int port = 5566;\n int sockfd;\n struct sockaddr_in addr;\n char buffer[1024];\n socklen_t addr_size;\n sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n if(sockfd < 0)\n {\n perror(\"[-] Socket error\");\n exit(1);\n }\n memset(&addr, '\\0', sizeof(addr));\n addr.sin_family = AF_INET;\n addr.sin_port = htons(port);\n addr.sin_addr.s_addr = inet_addr(ip);\n bzero(buffer, 1024);\n printf(\"Enter the data: \");\n scanf(\"%[^\\n]\", buffer);\n printf(\"(Client) Data to server: %s\\n\", buffer);\n sendto(sockfd, buffer, 1024, 0, (struct\nsockaddr *)&addr, sizeof(addr));\n bzero(buffer, 1024);\n addr_size = sizeof(addr);\n recvfrom(sockfd, buffer, 1024, 0, (struct\nsockaddr *)&addr, &addr_size);\n printf(\"(Client) Data from server: %s\\n\",\nbuffer);\n}",
-    "created": 1772539000013
-  },
-  {
-    "id": "code_14",
-    "name": "UDP Server",
-    "lang": "c",
-    "tag": "Networking",
-    "desc": "Simple UDP Server for receiving and acknowledging data",
-    "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <sys/types.h>\n#include <arpa/inet.h>\n#include <ctype.h>\nvoid main()\n{\n char *ip = \"127.0.0.1\";\n int port = 5566;\n int sockfd;\n struct sockaddr_in server_addr, client_addr;\n char buffer[1024];\n socklen_t addr_size;\n int n;\n sockfd = socket(AF_INET, SOCK_DGRAM, 0);\n if(sockfd < 0)\n {\n perror(\"[-] Socket error\");\n exit(1);\n }\n memset(&server_addr, '\\0',\nsizeof(server_addr));\n server_addr.sin_family = AF_INET;\n server_addr.sin_port = htons(port);\n server_addr.sin_addr.s_addr = inet_addr(ip);\n n = bind(sockfd, (struct sockaddr\n*)&server_addr, sizeof(server_addr));\n if(n < 0)\n {\n perror(\"[+] Bind error\");\n exit(1);\n }\n bzero(buffer, 1024);\n addr_size = sizeof(client_addr);\n recvfrom(sockfd, buffer, 1024, 0, (struct\nsockaddr *)&client_addr, &addr_size);\n printf(\"[+] Data from client: %s\\n\", buffer);\n strcpy(buffer, \"Data successfully received.\");\n printf(\"(Server) Data to client: %s\\n\", buffer);\n sendto(sockfd, buffer, 1024, 0, (struct\nsockaddr *)&client_addr, sizeof(client_addr));\n}",
-    "created": 1772539000014
-  },
-  {
-    "id": "code_15",
-    "name": "SMTP Server",
-    "lang": "c",
-    "tag": "Networking",
-    "desc": "Implementation of SMTP Protocol (Server side)",
-    "code": "// smtp_server_lab.c\n#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n#include <unistd.h>\n#include <arpa/inet.h>\n\n#define PORT 2525\n#define SIZE 1024\n\nint main() {\n    int server_sock, client_sock;\n    struct sockaddr_in server, client;\n    socklen_t len = sizeof(client);\n    char buffer[SIZE];\n\n    server_sock = socket(AF_INET, SOCK_STREAM, 0);\n\n    server.sin_family = AF_INET;\n    server.sin_port = htons(PORT);\n    server.sin_addr.s_addr = INADDR_ANY;\n\n    bind(server_sock, (struct sockaddr*)&server, sizeof(server));\n    listen(server_sock, 1);\n\n    printf(\"SMTP Server Running on Port %d...\\n\", PORT);\n\n    client_sock = accept(server_sock, (struct sockaddr*)&client, &len);\n\n    // Send Greeting\n    strcpy(buffer, \"220 Simple SMTP Server Ready\\r\\n\");\n    send(client_sock, buffer, strlen(buffer), 0);\n\n    while (1) {\n        memset(buffer, 0, SIZE);\n        recv(client_sock, buffer, SIZE, 0);\n        printf(\"Client: %s\", buffer);\n\n        if (strncmp(buffer, \"HELO\", 4) == 0)\n            strcpy(buffer, \"250 Hello\\r\\n\");\n\n        else if (strncmp(buffer, \"MAIL FROM\", 9) == 0)\n            strcpy(buffer, \"250 OK\\r\\n\");\n\n        else if (strncmp(buffer, \"RCPT TO\", 7) == 0)\n            strcpy(buffer, \"250 OK\\r\\n\");\n\n        else if (strncmp(buffer, \"DATA\", 4) == 0)\n            strcpy(buffer, \"354 End with .\\r\\n\");\n\n        else if (strcmp(buffer, \".\\r\\n\") == 0)\n            strcpy(buffer, \"250 Message Received\\r\\n\");\n\n        else if (strncmp(buffer, \"QUIT\", 4) == 0) {\n            strcpy(buffer, \"221 Bye\\r\\n\");\n            send(client_sock, buffer, strlen(buffer), 0);\n            break;\n        }\n        else\n            strcpy(buffer, \"500 Invalid Command\\r\\n\");\n\n        send(client_sock, buffer, strlen(buffer), 0);\n    }\n\n    close(client_sock);\n    close(server_sock);\n    return 0;\n}",
-    "created": 1772539000015
-  },
-  {
-    "id": "code_16",
-    "name": "TCP Client",
-    "lang": "c",
-    "tag": "Networking",
-    "desc": "Simple TCP Client for sending and receiving data",
-    "code": "// tcp_client.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n\n#define PORT 8080\n#define SIZE 1024\n\nint main() {\n\n    int sock;\n    struct sockaddr_in server_addr;\n    char buffer[SIZE];\n\n    // Create socket\n    sock = socket(AF_INET, SOCK_STREAM, 0);\n\n    server_addr.sin_family = AF_INET;\n    server_addr.sin_port = htons(PORT);\n    server_addr.sin_addr.s_addr =\n        inet_addr(\"127.0.0.1\");\n\n    // Connect to server\n    connect(sock,\n            (struct sockaddr*)&server_addr,\n            sizeof(server_addr));\n\n    // Send message\n    strcpy(buffer, \"Hello from Client\");\n    send(sock, buffer, SIZE, 0);\n\n    // Receive reply\n    recv(sock, buffer, SIZE, 0);\n    printf(\"Server says: %s\\n\", buffer);\n\n    close(sock);\n\n    return 0;\n}",
-    "created": 1772539000016
-  },
-  {
-    "id": "code_17",
-    "name": "TCP Server",
-    "lang": "c",
-    "tag": "Networking",
-    "desc": "Simple TCP Server for receiving and acknowledging data",
-    "code": "// tcp_server.c\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <arpa/inet.h>\n#include <unistd.h>\n\n#define PORT 8080\n#define SIZE 1024\n\nint main() {\n\n    int server_fd, new_socket;\n    struct sockaddr_in address;\n    char buffer[SIZE];\n    int addrlen = sizeof(address);\n\n    // Create socket\n    server_fd = socket(AF_INET, SOCK_STREAM, 0);\n\n    address.sin_family = AF_INET;\n    address.sin_addr.s_addr = INADDR_ANY;\n    address.sin_port = htons(PORT);\n\n    // Bind\n    bind(server_fd, (struct sockaddr*)&address,\n         sizeof(address));\n\n    // Listen\n    listen(server_fd, 5);\n\n    printf(\"TCP Server Started...\\n\");\n\n    // Accept connection\n    new_socket = accept(server_fd,\n                        (struct sockaddr*)&address,\n                        (socklen_t*)&addrlen);\n\n    // Receive message\n    recv(new_socket, buffer, SIZE, 0);\n    printf(\"Client says: %s\\n\", buffer);\n\n    // Send reply\n    strcpy(buffer, \"Hello from Server\");\n    send(new_socket, buffer, SIZE, 0);\n\n    close(new_socket);\n    close(server_fd);\n\n    return 0;\n}",
-    "created": 1772539000017
+    "tag": "Compiler Design",
+    "desc": "Shift Reduce Parser implementation in C",
+    "code": "#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n\nchar stack[100], input[100];\nint top = -1, i = 0;\n\nvoid push(char c) {\n    top++;\n    stack[top] = c;\n}\n\nvoid main() {\n    printf(\"Enter the input string: \");\n    scanf(\"%s\", input);\n    strcat(input, \"$\");\n    push('$');\n\n    while (1) {\n        printf(\"Stack: \");\n        for (int j = 0; j <= top; j++) {\n            printf(\"%c\", stack[j]);\n        }\n        printf(\"\\tInput: %s\\t\", &input[i]);\n\n        if (top >= 2 && stack[top - 2] == '(' && stack[top - 1] == 'E' && stack[top] == ')') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->(E)\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '*' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E*E\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '+' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E+E\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '-' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E-E\\n\");\n            continue;\n        }\n        if (top >= 1 && stack[top] == 'i') {\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->id\\n\");\n            continue;\n        }\n        if (top == 1 && stack[0] == '$' && stack[1] == 'E' && input[i] == '$') {\n            printf(\"\\tAction: Accept\\n\");\n            break;\n        }\n        if (input[i] != '$') {\n            push(input[i]);\n            i++;\n            printf(\"\\tAction: Shift\\n\");\n        } else {\n            printf(\"\\tAction: Reject\\n\");\n            break;\n        }\n    }\n}",
+    "created": 1796654081753
   }
 ];
   </script>
