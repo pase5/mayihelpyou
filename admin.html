@@ -1,15 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LabVault — Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <link id="hljs-theme" rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="admin.css" />
 </head>
+
 <body>
 
   <!-- Toast -->
@@ -26,7 +31,7 @@
       </button>
       <button class="gtk-btn gtk-icon-btn" id="tbNewBtn" title="New Snippet (N)">+</button>
     </div>
-    <div class="tb-doc-title" id="tbDocTitle">LabVault — Admin Panel</div>
+    <div class="tb-doc-title" id="tbDocTitle"></div>
     <div class="tb-right">
       <button class="gtk-btn" id="tbSaveBtn">Save</button>
       <button class="gtk-btn" id="themeToggle">☀ Light</button>
@@ -64,9 +69,9 @@
       <div class="empty-state" id="emptyState">
         <div class="empty-icon">⚙</div>
         <h2>Admin Panel</h2>
-        <p>Add, edit and delete snippets here.<br/>
-           When done, click <strong>🚀 Publish index.html</strong> below,<br/>
-           then commit &amp; push to GitHub Pages.</p>
+        <p>Add, edit and delete snippets here.<br />
+          When done, click <strong>🚀 Publish index.html</strong> below,<br />
+          then commit &amp; push to GitHub Pages.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
           <button class="cta-btn" id="emptyNewBtn" style="margin-top:0">+ New Snippet</button>
           <button class="cancel-btn" id="emptyImportBtn">📥 Import JSON</button>
@@ -86,7 +91,7 @@
           </div>
           <div class="toolbar-btns">
             <button class="action-btn copy-btn" id="copyBtn">⎘ Copy</button>
-            <button class="action-btn edit-btn"  id="editBtn">✎ Edit</button>
+            <button class="action-btn edit-btn" id="editBtn">✎ Edit</button>
             <button class="action-btn delete-btn" id="deleteBtn">🗑</button>
           </div>
         </div>
@@ -141,7 +146,8 @@ git push</pre>
         </li>
         <li>Visit <code>https://&lt;username&gt;.github.io/&lt;repo&gt;/</code> — done! ✓</li>
       </ol>
-      <p class="deploy-note">💡 First time? <a href="https://pages.github.com" target="_blank">Set up GitHub Pages</a> — it's free.</p>
+      <p class="deploy-note">💡 First time? <a href="https://pages.github.com" target="_blank">Set up GitHub Pages</a> —
+        it's free.</p>
     </div>
   </div>
 
@@ -190,7 +196,7 @@ git push</pre>
       </div>
       <div class="modal-footer">
         <button class="cancel-btn" id="cancelModal">Cancel</button>
-        <button class="save-btn"   id="saveSnippet">Save Snippet</button>
+        <button class="save-btn" id="saveSnippet">Save Snippet</button>
       </div>
     </div>
   </div>
@@ -198,4 +204,5 @@ git push</pre>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
   <script src="admin.js"></script>
 </body>
+
 </html>

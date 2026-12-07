@@ -166,7 +166,7 @@ function publishHtml() {
       <button class="gtk-btn" id="sidebarToggle" title="Toggle Side Panel (F9)"><span>Open</span><span class="gtk-caret">▾</span></button>
       <button class="gtk-btn gtk-icon-btn" id="newTabBtn" title="Copy Current Code (Ctrl+C)">+</button>
     </div>
-    <div class="tb-doc-title" id="tbDocTitle">Untitled Document 1</div>
+    <div class="tb-doc-title" id="tbDocTitle"></div>
     <div class="tb-right">
       <button class="gtk-btn" id="headerSaveBtn" title="Save / Download File (Ctrl+S)">Save</button>
       <div class="popover-wrap">
@@ -388,9 +388,8 @@ function updateStatusbar(snippet) {
   document.getElementById('sbFileType').textContent = snippet ? (LANG_DISPLAY[snippet.lang] || 'Plain Text') : 'Plain Text';
   document.getElementById('sbLines').textContent = snippet ? `Ln ${(snippet.code || '').split('\n').length}` : 'Ln 1';
   document.getElementById('sbSnippetCount').textContent = `${snippets.length} snippet${snippets.length !== 1 ? 's' : ''}`;
-  document.getElementById('tbDocTitle').textContent = snippet
-    ? snippet.name + (snippet.tag ? ` — ${snippet.tag}` : '')
-    : 'LabVault — Admin Panel';
+  const docTitle = document.getElementById('tbDocTitle');
+  if (docTitle) docTitle.textContent = '';
 }
 
 // ── Select / display snippet ───────────────────

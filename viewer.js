@@ -338,7 +338,6 @@ function selectSnippet(id) {
   document.getElementById('sbFileType').textContent     = `${LANG_DISPLAY[s.lang] || 'Plain Text'} ▾`;
   document.getElementById('sbLines').textContent        = `Ln 1, Col 1 (${lineCount} lines)`;
   document.getElementById('sbSnippetCount').textContent = `${snippets.length} snippet${snippets.length !== 1 ? 's' : ''}`;
-  document.getElementById('tbDocTitle').textContent     = s.name;
 
   if (history.replaceState) {
     history.replaceState(null, '', '#' + encodeURIComponent(id));
