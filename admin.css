@@ -1,20 +1,5 @@
 /* ─── admin.css — Admin-specific styles ────────── */
 
-/* Admin link in titlebar */
-.admin-link {
-  color: var(--titlebar-text);
-  text-decoration: none;
-  background: var(--headerbar2);
-  border: 1px solid #555;
-  padding: 4px 12px;
-  border-radius: var(--radius);
-  font-family: var(--ui-font);
-  font-size: 0.78rem;
-  white-space: nowrap;
-  transition: background var(--trans);
-}
-.admin-link:hover { background: #444; }
-
 /* Admin statusbar — taller to fit export buttons */
 .admin-statusbar {
   height: 32px !important;
@@ -38,8 +23,8 @@
 .export-btn:hover { background: #229954; transform: translateY(-1px); }
 .export-btn:active { transform: translateY(0); }
 
-/* Copy JSON button */
-.copy-json-btn {
+/* Copy / Import JSON buttons */
+.copy-json-btn, .import-json-btn {
   background: transparent;
   border: 1px solid var(--statusbar-sep);
   color: var(--statusbar-text);
@@ -51,7 +36,12 @@
   white-space: nowrap;
   transition: background var(--trans);
 }
-.copy-json-btn:hover { background: rgba(255,255,255,.15); }
+.copy-json-btn:hover, .import-json-btn:hover { background: rgba(255,255,255,.15); }
+[data-theme="light"] .copy-json-btn:hover,
+:root:not([data-theme="dark"]) .copy-json-btn:hover,
+:root:not([data-theme="dark"]) .import-json-btn:hover {
+  background: rgba(0,0,0,.06);
+}
 
 /* ─── Deploy Panel ─────────────────────────────── */
 .deploy-panel {

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title></title>
+  <title>LabVault — Text Editor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" />
+  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
   <link rel="stylesheet" href="style.css" />
   <script>
     window.SNIPPETS = [
@@ -14,7 +14,7 @@
     "id": "cd_01",
     "name": "Infix to Assembly Code Generation",
     "lang": "c",
-    "tag": "Compiler Design",
+    "tag": "C",
     "desc": "Converts infix expression to postfix and generates assembly code",
     "code": "#include <ctype.h>\n#include <stdio.h>\n#include <string.h>\n\nchar inf[100], post[100];\n\nint pr(char c) {\n    if (c == '#') return -1;\n    if (c == '=') return 0;\n    if (c == '^') return 3;\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid infToPost(char inf[], char post[]) {\n    char stack[100];\n    int top = -1;\n    int i = 0, j = 0;\n    stack[++top] = '#';\n\n    while (inf[i] != '\\0') {\n        char c = inf[i];\n        if (isalnum((unsigned char)c)) {\n            post[j++] = c;\n        } else if (c == '(') {\n            stack[++top] = c;\n        } else if (c == ')') {\n            while (top != -1 && stack[top] != '(') {\n                post[j++] = stack[top--];\n            }\n            if (top != -1) top--;\n        } else {\n            while (top != -1 && pr(stack[top]) >= pr(c)) {\n                post[j++] = stack[top--];\n            }\n            stack[++top] = c;\n        }\n        i++;\n    }\n    while (top != -1 && stack[top] != '#') {\n        post[j++] = stack[top--];\n    }\n    post[j] = '\\0';\n}\n\nvoid generateAssembly(char postfix[]) {\n    char operandStack[100][20];\n    int operandTop = -1;\n    char temp[20], op1[20], op2[20];\n    char reg = 'A';\n\n    for (int i = 0; postfix[i] != '\\0'; i++) {\n        char ch = postfix[i];\n        if (isalnum((unsigned char)ch)) {\n            operandStack[++operandTop][0] = ch;\n            operandStack[operandTop][1] = '\\0';\n        } else if (ch == '=') {\n            if (operandTop < 1) {\n                printf(\"Invalid expression\\n\");\n                return;\n            }\n            strcpy(op2, operandStack[operandTop--]);\n            strcpy(op1, operandStack[operandTop--]);\n            printf(\"MOV %s, %s\\n\", op1, op2);\n            strcpy(operandStack[++operandTop], op1);\n        } else {\n            if (operandTop < 1) {\n                printf(\"Invalid expression\\n\");\n                return;\n            }\n            strcpy(op2, operandStack[operandTop--]);\n            strcpy(op1, operandStack[operandTop--]);\n            sprintf(temp, \"R%c\", reg);\n            printf(\"MOV %s, %s\\n\", temp, op1);\n\n            if (ch == '+')\n                printf(\"ADD %s, %s\\n\", temp, op2);\n            else if (ch == '-')\n                printf(\"SUB %s, %s\\n\", temp, op2);\n            else if (ch == '*')\n                printf(\"MUL %s, %s\\n\", temp, op2);\n            else if (ch == '/')\n                printf(\"DIV %s, %s\\n\", temp, op2);\n            else {\n                printf(\"Unsupported operator: %c\\n\", ch);\n                return;\n            }\n            strcpy(operandStack[++operandTop], temp);\n            reg++;\n        }\n    }\n    if (operandTop >= 0) {\n        printf(\"\\nFinal result stored in %s\\n\", operandStack[operandTop]);\n    }\n}\n\nint main() {\n    char infix[100];\n    char postfix[100];\n    printf(\"Enter infix expression:\\n\");\n    scanf(\"%99s\", infix);\n    infToPost(infix, postfix);\n    printf(\"\\nPostfix Expression: %s\\n\", postfix);\n    printf(\"\\nAssembly code:\\n\");\n    generateAssembly(postfix);\n    return 0;\n}",
     "created": 1796654081740
@@ -23,34 +23,34 @@
     "id": "cd_02",
     "name": "Intermediate Code Generation (Quadruples)",
     "lang": "c",
-    "tag": "Compiler Design",
+    "tag": "C",
     "desc": "Generates quadruples from an infix expression",
     "code": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nstruct quad {\n    char op[5];\n    char arg1[10];\n    char arg2[10];\n    char res[10];\n};\n\nstruct quad q[100];\nchar inf[100], post[100];\n\nint pr(char c) {\n    if (c == '#') return -1;\n    if (c == '=') return 0;\n    if (c == '^') return 3;\n    if (c == '*' || c == '/') return 2;\n    if (c == '+' || c == '-') return 1;\n    return 0;\n}\n\nvoid infToPost(char inf[], char post[]) {\n    char stack[100];\n    int top = -1;\n    int i = 0, j = 0;\n    stack[++top] = '#';\n\n    while (inf[i] != '\\0') {\n        char c = inf[i];\n        if (isalnum(c)) {\n            post[j++] = c;\n        } else if (c == '(') {\n            stack[++top] = c;\n        } else if (c == ')') {\n            while (top != -1 && stack[top] != '(') {\n                post[j++] = stack[top--];\n            }\n            if (top != -1) top--;\n        } else {\n            while (top != -1 && pr(stack[top]) >= pr(c)) {\n                post[j++] = stack[top--];\n            }\n            stack[++top] = c;\n        }\n        i++;\n    }\n    while (top != -1 && stack[top] != '#') {\n        post[j++] = stack[top--];\n    }\n    post[j] = '\\0';\n}\n\nvoid genQuad(char post[], struct quad q[], int *qCount) {\n    char stack[100][10];\n    int top = -1;\n    int tcount = 1;\n    int i = 0;\n\n    while (post[i] != '\\0') {\n        char c = post[i];\n        if (isalnum(c)) {\n            char temp[2] = {c, '\\0'};\n            strcpy(stack[++top], temp);\n        } else if (c == '=') {\n            char rhs[10], lhs[10];\n            strcpy(rhs, stack[top--]);\n            strcpy(lhs, stack[top--]);\n            strcpy(q[*qCount].op, \"=\");\n            strcpy(q[*qCount].arg1, rhs);\n            strcpy(q[*qCount].arg2, \"-\");\n            strcpy(q[*qCount].res, lhs);\n            (*qCount)++;\n            strcpy(stack[++top], lhs);\n        } else {\n            char op2[10], op1[10];\n            strcpy(op2, stack[top--]);\n            strcpy(op1, stack[top--]);\n            char temp[10];\n            sprintf(temp, \"t%d\", tcount++);\n            char opStr[2] = {c, '\\0'};\n            strcpy(q[*qCount].op, opStr);\n            strcpy(q[*qCount].arg1, op1);\n            strcpy(q[*qCount].arg2, op2);\n            strcpy(q[*qCount].res, temp);\n            (*qCount)++;\n            strcpy(stack[++top], temp);\n        }\n        i++;\n    }\n}\n\nint main() {\n    int qCount = 0;\n    printf(\"Enter expression: \");\n    scanf(\"%99s\", inf);\n    infToPost(inf, post);\n    printf(\"Postfix: %s\\n\", post);\n    genQuad(post, q, &qCount);\n    printf(\"\\nQuadruples:\\n\");\n    printf(\"Op\\tArg1\\tArg2\\tResult\\n\");\n    for (int k = 0; k < qCount; k++) {\n        printf(\"%s\\t%s\\t%s\\t%s\\n\", q[k].op, q[k].arg1, q[k].arg2, q[k].res);\n    }\n    return 0;\n}",
     "created": 1796654081741
   },
   {
     "id": "cd_03",
-    "name": "Count Characters, Words & Lines (Lex)",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "name": "Count Characters, Words & Lines",
+    "lang": "lex",
+    "tag": "Lex",
     "desc": "Lex program to count characters, words, and lines",
     "code": "%{\n#include <stdio.h>\nint w = 0, c = 0, l = 0;\n%}\n\n%%\n[^\\t\\n ]+   { w++; c += yyleng; }\n[\\n]        { l++; }\n.           { }\n%%\n\nint main() {\n    printf(\"Enter the input:\\n\");\n    yylex();\n    printf(\"Number of characters: %d\\n\", c);\n    printf(\"Number of words: %d\\n\", w);\n    printf(\"Number of lines: %d\\n\", l);\n    return 0;\n}\n\nint yywrap() {\n    return 1;\n}",
     "created": 1796654081742
   },
   {
     "id": "cd_04",
-    "name": "Convert abc to ABC (Lex)",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "name": "Convert 'abc' to 'ABC'",
+    "lang": "lex",
+    "tag": "Lex",
     "desc": "Lex program to convert occurrences of abc to ABC",
     "code": "%{\n#include <stdio.h>\nint v = 0, z = 0;\n%}\n\n%%\n\"abc\"   { printf(\"ABC\"); }\n%%\n\nvoid main() {\n    printf(\"Enter the input: \");\n    yylex();\n}\n\nint yywrap() {\n    return 1;\n}",
     "created": 1796654081743
   },
   {
     "id": "cd_05",
-    "name": "Count Vowels & Consonants (Lex)",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "name": "Count Vowels & Consonants",
+    "lang": "lex",
+    "tag": "Lex",
     "desc": "Lex program to count vowels and consonants",
     "code": "%{\n#include <stdio.h>\nint v = 0, c = 0;\n%}\n\n%%\n[aeiouAEIOU]    { v++; }\n[a-zA-Z]        { c++; }\n%%\n\nvoid main() {\n    printf(\"Enter the input: \");\n    yylex();\n    printf(\"Number of vowels: %d\", v);\n    printf(\"\\nNumber of consonants: %d\\n\", c);\n}\n\nint yywrap() {\n    return 1;\n}",
     "created": 1796654081744
@@ -58,8 +58,8 @@
   {
     "id": "cd_06",
     "name": "Calculator — parserYacc.y",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "lang": "yacc",
+    "tag": "Yacc",
     "desc": "Calculator using Lex and Yacc (parserYacc.y)",
     "code": "%{\n#include <stdio.h>\nint yylex();\nint flag = 0;\nvoid yyerror(const char *s);\n%}\n\n%token NUMBER\n%left '+' '-'\n%left '*' '/'\n%left '(' ')'\n\n%%\nA : E { printf(\"Result: %d\", $$); return 0; }\n  ;\nE : E '+' E { $$ = $1 + $3; }\n  | E '-' E { $$ = $1 - $3; }\n  | E '*' E { $$ = $1 * $3; }\n  | E '/' E { $$ = $1 / $3; }\n  | '(' E ')' { $$ = $2; }\n  | NUMBER { $$ = $1; }\n  ;\n%%\n\nvoid main() {\n    printf(\"Enter the expression: \");\n    yyparse();\n    if (flag == 0)\n        printf(\"\\nValid Expression\\n\");\n    else\n        printf(\"\\nInvalid Expression\\n\");\n}\n\nvoid yyerror(const char *s) {\n    printf(\"Error\");\n    flag = 1;\n}",
     "created": 1796654081745
@@ -67,8 +67,8 @@
   {
     "id": "cd_07",
     "name": "Calculator — parserLex.l",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "lang": "lex",
+    "tag": "Lex",
     "desc": "Calculator using Lex and Yacc (parserLex.l)",
     "code": "%{\n#include <stdio.h>\n#include \"y.tab.h\"\nextern int yylval;\n%}\n\n%%\n[0-9]+  { yylval = atoi(yytext); return NUMBER; }\n[\\n]    { return 0; }\n[\\t ]   ;\n.       { return yytext[0]; }\n%%\n\nint yywrap() {\n    return 1;\n}",
     "created": 1796654081746
@@ -76,8 +76,8 @@
   {
     "id": "cd_08",
     "name": "Identifier Validation — idYacc.y",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "lang": "yacc",
+    "tag": "Yacc",
     "desc": "Identifier validation using Lex and Yacc (idYacc.y)",
     "code": "%{\n#include <stdio.h>\nint yylex(void);\nvoid yyerror(const char *s);\nint flag = 0;\n%}\n\n%token LETTER DIGIT\n\n%%\nS : LETTER R\n  ;\nR : LETTER R\n  | DIGIT R\n  | /* empty */\n  ;\n%%\n\nint main() {\n    printf(\"Enter the identifier:\\n\");\n    yyparse();\n    if (flag == 0)\n        printf(\"Valid identifier\\n\");\n    else\n        printf(\"Invalid identifier\\n\");\n    return 0;\n}\n\nvoid yyerror(const char *s) {\n    flag = 1;\n}",
     "created": 1796654081747
@@ -85,8 +85,8 @@
   {
     "id": "cd_09",
     "name": "Identifier Validation — idLex.l",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "lang": "lex",
+    "tag": "Lex",
     "desc": "Identifier validation using Lex and Yacc (idLex.l)",
     "code": "%{\n#include \"y.tab.h\"\n%}\n\n%%\n[A-Za-z_]   { return LETTER; }\n[0-9]       { return DIGIT; }\n[\\n]        { return 0; }\n.           { return yytext[0]; }\n%%\n\nint yywrap() {\n    return 1;\n}",
     "created": 1796654081748
@@ -94,8 +94,8 @@
   {
     "id": "cd_10",
     "name": "Arithmetic Expression Validation — valid.y",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "lang": "yacc",
+    "tag": "Yacc",
     "desc": "Arithmetic expression validation using Lex and Yacc (valid.y)",
     "code": "%{\n#include <stdio.h>\n#include <stdlib.h>\nint yylex();\nvoid yyerror(const char *s);\n%}\n\n%token NUM ID\n%left '+' '-'\n%left '*' '/'\n\n%%\nS : E '\\n' { printf(\"Valid arithmetic expression.\\n\"); return 0; }\n  ;\nE : E '+' E\n  | E '-' E\n  | E '*' E\n  | E '/' E\n  | '(' E ')'\n  | NUM\n  | ID\n  ;\n%%\n\nint main() {\n    printf(\"Enter an arithmetic expression: \");\n    yyparse();\n    return 0;\n}\n\nvoid yyerror(const char *s) {\n    printf(\"Invalid arithmetic expression.\\n\");\n}",
     "created": 1796654081749
@@ -103,8 +103,8 @@
   {
     "id": "cd_11",
     "name": "Arithmetic Expression Validation — valid.l",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "lang": "lex",
+    "tag": "Lex",
     "desc": "Arithmetic expression validation using Lex and Yacc (valid.l)",
     "code": "%{\n#include \"y.tab.h\"\n%}\n\n%%\n[0-9]+                  { return NUM; }\n[a-zA-Z][a-zA-Z0-9]*    { return ID; }\n[\\t ]+                  ;\n\\n                      { return '\\n'; }\n.                       { return yytext[0]; }\n%%\n\nint yywrap(void) {\n    return 1;\n}",
     "created": 1796654081750
@@ -112,8 +112,8 @@
   {
     "id": "cd_12",
     "name": "Lexical Analyzer — lexical.l",
-    "lang": "c",
-    "tag": "Compiler Design",
+    "lang": "lex",
+    "tag": "Lex",
     "desc": "Lexical analyzer using Lex with sample input.c (lexical.l)",
     "code": "%{\n#include <stdio.h>\n%}\n\n%%\n\"int\"|\"float\"|\"double\"|\"char\"|\"if\"|\"while\"  { printf(\"Keyword: %s\\n\", yytext); }\n\"+\"|\"=\"|\"*\"|\"/\"|\"%\"|\"-\"                     { printf(\"Operator: %s\\n\", yytext); }\n\"(\"|\")\"|\"{\"|\"}\"|\"[\"|\"]\"|\",\"|\";\"             { printf(\"Special char: %s\\n\", yytext); }\n\"==\"|\"!=\"|\"<\"|\">\"|\"<=\"|\">=\"                 { printf(\"Comparison Operator: %s\\n\", yytext); }\n[a-zA-Z]+                                   { printf(\"Identifier: %s\\n\", yytext); }\n[0-9]+                                      { printf(\"Number: %s\\n\", yytext); }\n[ \\t\\n]+                                    ;\n%%\n\nvoid main() {\n    FILE *fp = fopen(\"input.c\", \"r\");\n    if (fp == NULL) {\n        printf(\"Error opening file\\n\");\n        return;\n    }\n    yyin = fp;\n    yylex();\n    fclose(fp);\n}\n\nint yywrap() {\n    return 1;\n}",
     "created": 1796654081751
@@ -122,7 +122,7 @@
     "id": "cd_13",
     "name": "Lexical Analyzer — input.c",
     "lang": "c",
-    "tag": "Compiler Design",
+    "tag": "C",
     "desc": "Lexical analyzer using Lex with sample input.c (input.c (Sample Input File))",
     "code": "int a = 25;",
     "created": 1796654081752
@@ -131,14 +131,13 @@
     "id": "cd_14",
     "name": "Shift Reduce Parser",
     "lang": "c",
-    "tag": "Compiler Design",
+    "tag": "C",
     "desc": "Shift Reduce Parser implementation in C",
     "code": "#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n\nchar stack[100], input[100];\nint top = -1, i = 0;\n\nvoid push(char c) {\n    top++;\n    stack[top] = c;\n}\n\nvoid main() {\n    printf(\"Enter the input string: \");\n    scanf(\"%s\", input);\n    strcat(input, \"$\");\n    push('$');\n\n    while (1) {\n        printf(\"Stack: \");\n        for (int j = 0; j <= top; j++) {\n            printf(\"%c\", stack[j]);\n        }\n        printf(\"\\tInput: %s\\t\", &input[i]);\n\n        if (top >= 2 && stack[top - 2] == '(' && stack[top - 1] == 'E' && stack[top] == ')') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->(E)\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '*' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E*E\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '+' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E+E\\n\");\n            continue;\n        }\n        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '-' && stack[top] == 'E') {\n            top = top - 2;\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->E-E\\n\");\n            continue;\n        }\n        if (top >= 1 && stack[top] == 'i') {\n            stack[top] = 'E';\n            printf(\"\\tAction: reduce E->id\\n\");\n            continue;\n        }\n        if (top == 1 && stack[0] == '$' && stack[1] == 'E' && input[i] == '$') {\n            printf(\"\\tAction: Accept\\n\");\n            break;\n        }\n        if (input[i] != '$') {\n            push(input[i]);\n            i++;\n            printf(\"\\tAction: Shift\\n\");\n        } else {\n            printf(\"\\tAction: Reject\\n\");\n            break;\n        }\n    }\n}",
     "created": 1796654081753
   }
 ];
   </script>
-  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
@@ -148,33 +147,103 @@
     <span id="toast-msg">Copied!</span>
   </div>
 
+  <!-- ── GNOME gedit Headerbar ── -->
   <header class="titlebar">
-    <div class="tb-app-name">
-      <button class="sidebar-toggle-btn" id="sidebarToggle" title="Toggle Sidebar">≡</button>
-     
-    <button class="theme-toggle" id="themeToggle" title="Toggle dark/light theme">☽ Dark</button>
-
-    <div class="tb-doc-title" id="tbDocTitle">Lab Code Viewer</div>
-
-    <div class="tb-win-controls">
-      <a href="admin.html" class="admin-link" title="Go to Admin page">⚙ Admin</a>
+    <div class="tb-left">
+      <button class="gtk-btn" id="sidebarToggle" title="Toggle Side Panel (F9)">
+        <span>Open</span>
+        <span class="gtk-caret">▾</span>
+      </button>
+      <button class="gtk-btn gtk-icon-btn" id="newTabBtn" title="Copy Current Code (Ctrl+C)">+</button>
     </div>
-    <div class="tb-win-controls" style="margin-left:4px">
-      <button class="win-btn win-close"></button>
-      <button class="win-btn win-min"></button>
-      <button class="win-btn win-max"></button>
+
+    <div class="tb-doc-title" id="tbDocTitle">Untitled Document 1</div>
+
+    <div class="tb-right">
+      <button class="gtk-btn" id="headerSaveBtn" title="Save / Download File (Ctrl+S)">Save</button>
+
+      <div class="popover-wrap">
+        <button class="gtk-btn gtk-icon-btn" id="menuBtn" title="Menu" aria-expanded="false">☰</button>
+        <div class="gtk-popover" id="geditPopover" role="menu">
+          <div class="popover-arrow"></div>
+          <div class="popover-btn-group">
+            <button class="popover-seg-btn" id="popReload" title="Reload / Reset View">↻</button>
+            <button class="popover-seg-btn" id="popDownload" title="Download File">⬇</button>
+            <button class="popover-seg-btn" id="popFullscreen" title="Toggle Fullscreen">⛶</button>
+          </div>
+
+          <button class="popover-item" id="popCopy">
+            <span>Copy All Code</span>
+            <span class="popover-shortcut">Ctrl+C</span>
+          </button>
+          <button class="popover-item" id="popSaveAs">
+            <span>Save As…</span>
+            <span class="popover-shortcut">Ctrl+S</span>
+          </button>
+          <a href="admin.html" class="popover-item">
+            <span>Manage Snippets (Admin)</span>
+            <span class="popover-shortcut">⚙</span>
+          </a>
+
+          <div class="popover-sep"></div>
+
+          <button class="popover-item" id="popFind">
+            <span>Find…</span>
+            <span class="popover-shortcut">/</span>
+          </button>
+          <button class="popover-item" id="popGoto">
+            <span>Go to Line…</span>
+            <span class="popover-shortcut">Ctrl+G</span>
+          </button>
+
+          <div class="popover-sep"></div>
+
+          <button class="popover-item" id="popTheme">
+            <span id="popThemeLabel">Switch to Light Theme</span>
+            <span class="popover-shortcut">☀</span>
+          </button>
+          <button class="popover-item" id="popZoomIn">
+            <span>Zoom In</span>
+            <span class="popover-shortcut">A+</span>
+          </button>
+          <button class="popover-item" id="popZoomOut">
+            <span>Zoom Out</span>
+            <span class="popover-shortcut">A-</span>
+          </button>
+
+          <div class="popover-sep"></div>
+
+          <button class="popover-item" id="popPrefs">
+            <span>Preferences</span>
+          </button>
+          <button class="popover-item" id="popShortcuts">
+            <span>Keyboard Shortcuts</span>
+          </button>
+          <button class="popover-item" id="popAbout">
+            <span>About Text Editor</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="tb-win-controls tb-win-dots">
+        <button class="win-btn win-min" id="winMinBtn" title="Toggle Side Panel">−</button>
+        <button class="win-btn win-max" id="winMaxBtn" title="Toggle Fullscreen">□</button>
+        <button class="win-btn win-close" id="winCloseBtn" title="Clear Selection">×</button>
+      </div>
     </div>
   </header>
 
   <!-- ── App body ── -->
   <div class="app-body">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <!-- Sidebar -->
+    <!-- Side Panel -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-top">
         <div class="search-wrap">
           <span class="search-icon">⌕</span>
-          <input type="text" id="searchInput" placeholder="Search snippets…" />
+          <input type="text" id="searchInput" placeholder="Search snippets… (/ or Ctrl+K)" />
+          <button class="search-clear" id="searchClear" title="Clear search">✕</button>
         </div>
       </div>
       <div class="filter-tags" id="filterTags"></div>
@@ -186,11 +255,11 @@
     <!-- Editor (read-only) -->
     <div class="editor-area" id="editorArea">
 
-      <!-- Loading state -->
+      <!-- Loading / empty state -->
       <div class="empty-state" id="loadingState">
         <div class="empty-icon">{ }</div>
         <h2 id="loadingMsg">Loading snippets…</h2>
-        <p id="loadingSubMsg">Fetching from snippets.json</p>
+        <p id="loadingSubMsg">Preparing embedded lab programs</p>
       </div>
 
       <!-- Snippet view (read-only) -->
@@ -205,7 +274,8 @@
             </div>
           </div>
           <div class="toolbar-btns">
-            <button class="action-btn copy-btn" id="copyBtn">⎘ Copy</button>
+            <button class="action-btn" id="downloadBtn" title="Download file (LF)">⬇ Download</button>
+            <button class="action-btn copy-btn" id="copyBtn" title="Copy code (Ctrl+C)">⎘ Copy</button>
           </div>
         </div>
 
@@ -222,19 +292,107 @@
     </div>
   </div>
 
-  <!-- ── Status bar ── -->
+  <!-- ── gedit Status bar ── -->
   <div class="statusbar">
-    <span class="statusbar-item" id="sbFileType">Plain Text</span>
-    <span class="statusbar-sep">|</span>
-    <span class="statusbar-item">Tab Width: 4</span>
-    <span class="statusbar-sep">|</span>
-    <span class="statusbar-item">UTF-8</span>
+    <span class="statusbar-item" id="sbSnippetCount">0 snippets</span>
+    <span class="statusbar-sep statusbar-hide-sm">|</span>
+    <a href="admin.html" class="statusbar-item statusbar-hide-sm" style="color:inherit;text-decoration:none;opacity:.8;">⚙ Admin</a>
+
     <div class="statusbar-right">
-      <span class="statusbar-item" id="sbLines">Ln 1</span>
-      <span class="statusbar-sep">|</span>
-      <span class="statusbar-item" id="sbSnippetCount">0 snippets</span>
-      <span class="statusbar-sep">|</span>
-      <a href="admin.html" class="statusbar-item" style="color:inherit;text-decoration:none;opacity:.7;">⚙ Admin</a>
+      <span class="statusbar-item" id="sbFileType">Plain Text ▾</span>
+      <span class="statusbar-item statusbar-hide-sm">Tab Width: 4 ▾</span>
+      <button class="statusbar-btn" id="sbLinesBtn" title="Go to Line (Ctrl+G)">
+        <span id="sbLines">Ln 1, Col 1</span>
+        <span class="gtk-caret">▾</span>
+      </button>
+      <span class="statusbar-item statusbar-hide-sm">INS</span>
+    </div>
+  </div>
+
+  <!-- ── Preferences Modal ── -->
+  <div class="modal-overlay" id="prefsOverlay">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Preferences</h2>
+        <button class="close-btn" data-close-modal="prefsOverlay">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="pref-row">
+          <div>
+            <div class="pref-title">Color Scheme</div>
+            <div class="pref-sub">Switch between gedit Dark and Light themes</div>
+          </div>
+          <button class="action-btn" id="themeToggle">☀ Light</button>
+        </div>
+        <div class="pref-row">
+          <div>
+            <div class="pref-title">Editor Font Size</div>
+            <div class="pref-sub">Adjust monospace code &amp; line number size</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="action-btn" id="zoomOutBtn">A-</button>
+            <span id="zoomLabel" style="font-size:0.8rem;min-width:42px;text-align:center;">0.88</span>
+            <button class="action-btn" id="zoomInBtn">A+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Keyboard Shortcuts Modal ── -->
+  <div class="modal-overlay" id="shortcutsOverlay">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Keyboard Shortcuts</h2>
+        <button class="close-btn" data-close-modal="shortcutsOverlay">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-grid">
+          <span>Search snippets</span><span class="kbd">/ or Ctrl+K</span>
+          <span>Copy active program</span><span class="kbd">Ctrl+C</span>
+          <span>Download active file</span><span class="kbd">Ctrl+S</span>
+          <span>Go to line number</span><span class="kbd">Ctrl+G</span>
+          <span>Next / previous snippet</span><span class="kbd">↑ / ↓</span>
+          <span>Toggle side panel</span><span class="kbd">F9</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Go to Line Modal ── -->
+  <div class="modal-overlay" id="gotoOverlay">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Go to Line</h2>
+        <button class="close-btn" data-close-modal="gotoOverlay">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="gotoLineInput">Line number</label>
+          <input type="number" id="gotoLineInput" min="1" placeholder="e.g. 25" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="cancel-btn" data-close-modal="gotoOverlay">Cancel</button>
+        <button class="save-btn" id="gotoConfirmBtn">Go</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── About Modal ── -->
+  <div class="modal-overlay" id="aboutOverlay">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>About Text Editor</h2>
+        <button class="close-btn" data-close-modal="aboutOverlay">×</button>
+      </div>
+      <div class="modal-body" style="text-align:center;padding:24px 18px;">
+        <div style="font-size:2.4rem;margin-bottom:4px;">⌬</div>
+        <div style="font-size:1.05rem;font-weight:700;">LabVault Text Editor</div>
+        <div style="font-size:0.82rem;color:var(--muted-text);margin-top:4px;">
+          GNOME gedit-inspired offline code viewer with UNIX LF copy &amp; download support.
+        </div>
+      </div>
     </div>
   </div>
 

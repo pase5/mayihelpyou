@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LabVault — Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" />
+  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="admin.css" />
 </head>
@@ -19,25 +19,29 @@
   </div>
 
   <header class="titlebar">
-    <div class="tb-app-name">
-      <button class="sidebar-toggle-btn" id="sidebarToggle" title="Toggle Sidebar">≡</button>
-      <span>⚙ Admin</span>
+    <div class="tb-left">
+      <button class="gtk-btn" id="sidebarToggle" title="Toggle Side Panel">
+        <span>Open</span>
+        <span class="gtk-caret">▾</span>
+      </button>
+      <button class="gtk-btn gtk-icon-btn" id="tbNewBtn" title="New Snippet (N)">+</button>
     </div>
-    <button class="tb-save-btn" id="tbSaveBtn">Save</button>
-    <button class="theme-toggle" id="themeToggle">☽ Dark</button>
     <div class="tb-doc-title" id="tbDocTitle">LabVault — Admin Panel</div>
-    <div class="tb-win-controls">
-      <a href="index.html" class="admin-link" title="Back to viewer">← Viewer</a>
-    </div>
-    <div class="tb-win-controls" style="margin-left:4px">
-      <button class="win-btn win-close"></button>
-      <button class="win-btn win-min"></button>
-      <button class="win-btn win-max"></button>
+    <div class="tb-right">
+      <button class="gtk-btn" id="tbSaveBtn">Save</button>
+      <button class="gtk-btn" id="themeToggle">☀ Light</button>
+      <a href="index.html" class="gtk-btn" title="Back to viewer">← Viewer</a>
+      <div class="tb-win-controls tb-win-dots">
+        <button class="win-btn win-min" aria-hidden="true" tabindex="-1">−</button>
+        <button class="win-btn win-max" aria-hidden="true" tabindex="-1">□</button>
+        <button class="win-btn win-close" aria-hidden="true" tabindex="-1">×</button>
+      </div>
     </div>
   </header>
 
   <!-- ── App body ── -->
   <div class="app-body">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
@@ -45,6 +49,7 @@
         <div class="search-wrap">
           <span class="search-icon">⌕</span>
           <input type="text" id="searchInput" placeholder="Search snippets…" />
+          <button class="search-clear" id="searchClear" title="Clear search">✕</button>
         </div>
       </div>
       <div class="filter-tags" id="filterTags"></div>
@@ -60,9 +65,12 @@
         <div class="empty-icon">⚙</div>
         <h2>Admin Panel</h2>
         <p>Add, edit and delete snippets here.<br/>
-           When done, click <strong>Export snippets.json</strong> below,<br/>
+           When done, click <strong>🚀 Publish index.html</strong> below,<br/>
            then commit &amp; push to GitHub Pages.</p>
-        <button class="cta-btn" id="emptyNewBtn">+ New Snippet</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+          <button class="cta-btn" id="emptyNewBtn" style="margin-top:0">+ New Snippet</button>
+          <button class="cancel-btn" id="emptyImportBtn">📥 Import JSON</button>
+        </div>
       </div>
 
       <!-- Snippet view / edit -->
@@ -100,17 +108,19 @@
   <!-- ── Status bar with EXPORT button ── -->
   <div class="statusbar admin-statusbar">
     <span class="statusbar-item" id="sbFileType">Plain Text</span>
-    <span class="statusbar-sep">|</span>
-    <span class="statusbar-item">Tab Width: 4</span>
-    <span class="statusbar-sep">|</span>
-    <span class="statusbar-item">UTF-8</span>
+    <span class="statusbar-sep statusbar-hide-sm">|</span>
+    <span class="statusbar-item statusbar-hide-sm">Tab Width: 4</span>
+    <span class="statusbar-sep statusbar-hide-sm">|</span>
+    <span class="statusbar-item statusbar-hide-sm">UTF-8</span>
     <div class="statusbar-right">
-      <span class="statusbar-item" id="sbLines">Ln 1</span>
-      <span class="statusbar-sep">|</span>
+      <span class="statusbar-item statusbar-hide-sm" id="sbLines">Ln 1</span>
+      <span class="statusbar-sep statusbar-hide-sm">|</span>
       <span class="statusbar-item" id="sbSnippetCount">0 snippets</span>
       <span class="statusbar-sep">|</span>
-      <button class="export-btn" id="exportBtn">🚀 Publish index.html</button>
+      <input type="file" id="importJsonFile" accept=".json,application/json" style="display:none" />
+      <button class="import-json-btn" id="importJsonBtn" title="Import snippets.json">📥 Import</button>
       <button class="copy-json-btn" id="copyJsonBtn">📋 Copy JSON</button>
+      <button class="export-btn" id="exportBtn">🚀 Publish index.html</button>
     </div>
   </div>
 
@@ -153,6 +163,8 @@ git push</pre>
             <select id="snippetLang">
               <option value="python">Python</option>
               <option value="c">C</option>
+              <option value="lex">Lex</option>
+              <option value="yacc">Yacc</option>
               <option value="cpp">C++</option>
               <option value="java">Java</option>
               <option value="bash">Bash / Shell</option>
