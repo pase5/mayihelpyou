@@ -1,0 +1,108 @@
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+
+char inf[100], post[100];
+
+int pr(char c) {
+    if (c == '#') return -1;
+    if (c == '=') return 0;
+    if (c == '^') return 3;
+    if (c == '*' || c == '/') return 2;
+    if (c == '+' || c == '-') return 1;
+    return 0;
+}
+
+void infToPost(char inf[], char post[]) {
+    char stack[100];
+    int top = -1;
+    int i = 0, j = 0;
+    stack[++top] = '#';
+
+    while (inf[i] != '\0') {
+        char c = inf[i];
+        if (isalnum((unsigned char)c)) {
+            post[j++] = c;
+        } else if (c == '(') {
+            stack[++top] = c;
+        } else if (c == ')') {
+            while (top != -1 && stack[top] != '(') {
+                post[j++] = stack[top--];
+            }
+            if (top != -1) top--;
+        } else {
+            while (top != -1 && pr(stack[top]) >= pr(c)) {
+                post[j++] = stack[top--];
+            }
+            stack[++top] = c;
+        }
+        i++;
+    }
+    while (top != -1 && stack[top] != '#') {
+        post[j++] = stack[top--];
+    }
+    post[j] = '\0';
+}
+
+void generateAssembly(char postfix[]) {
+    char operandStack[100][20];
+    int operandTop = -1;
+    char temp[20], op1[20], op2[20];
+    char reg = 'A';
+
+    for (int i = 0; postfix[i] != '\0'; i++) {
+        char ch = postfix[i];
+        if (isalnum((unsigned char)ch)) {
+            operandStack[++operandTop][0] = ch;
+            operandStack[operandTop][1] = '\0';
+        } else if (ch == '=') {
+            if (operandTop < 1) {
+                printf("Invalid expression\n");
+                return;
+            }
+            strcpy(op2, operandStack[operandTop--]);
+            strcpy(op1, operandStack[operandTop--]);
+            printf("MOV %s, %s\n", op1, op2);
+            strcpy(operandStack[++operandTop], op1);
+        } else {
+            if (operandTop < 1) {
+                printf("Invalid expression\n");
+                return;
+            }
+            strcpy(op2, operandStack[operandTop--]);
+            strcpy(op1, operandStack[operandTop--]);
+            sprintf(temp, "R%c", reg);
+            printf("MOV %s, %s\n", temp, op1);
+
+            if (ch == '+')
+                printf("ADD %s, %s\n", temp, op2);
+            else if (ch == '-')
+                printf("SUB %s, %s\n", temp, op2);
+            else if (ch == '*')
+                printf("MUL %s, %s\n", temp, op2);
+            else if (ch == '/')
+                printf("DIV %s, %s\n", temp, op2);
+            else {
+                printf("Unsupported operator: %c\n", ch);
+                return;
+            }
+            strcpy(operandStack[++operandTop], temp);
+            reg++;
+        }
+    }
+    if (operandTop >= 0) {
+        printf("\nFinal result stored in %s\n", operandStack[operandTop]);
+    }
+}
+
+int main() {
+    char infix[100];
+    char postfix[100];
+    printf("Enter infix expression:\n");
+    scanf("%99s", infix);
+    infToPost(infix, postfix);
+    printf("\nPostfix Expression: %s\n", postfix);
+    printf("\nAssembly code:\n");
+    generateAssembly(postfix);
+    return 0;
+}

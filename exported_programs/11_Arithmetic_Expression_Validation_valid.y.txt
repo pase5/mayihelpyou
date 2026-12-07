@@ -1,0 +1,33 @@
+%{
+#include <stdio.h>
+#include <stdlib.h>
+int yylex();
+void yyerror(const char *s);
+%}
+
+%token NUM ID
+%left '+' '-'
+%left '*' '/'
+
+%%
+S : E '\n' { printf("Valid arithmetic expression.\n"); return 0; }
+  ;
+E : E '+' E
+  | E '-' E
+  | E '*' E
+  | E '/' E
+  | '(' E ')'
+  | NUM
+  | ID
+  ;
+%%
+
+int main() {
+    printf("Enter an arithmetic expression: ");
+    yyparse();
+    return 0;
+}
+
+void yyerror(const char *s) {
+    printf("Invalid arithmetic expression.\n");
+}

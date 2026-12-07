@@ -1,0 +1,28 @@
+%{
+#include <stdio.h>
+%}
+
+%%
+"int"|"float"|"double"|"char"|"if"|"while"  { printf("Keyword: %s\n", yytext); }
+"+"|"="|"*"|"/"|"%"|"-"                     { printf("Operator: %s\n", yytext); }
+"("|")"|"{"|"}"|"["|"]"|","|";"             { printf("Special char: %s\n", yytext); }
+"=="|"!="|"<"|">"|"<="|">="                 { printf("Comparison Operator: %s\n", yytext); }
+[a-zA-Z]+                                   { printf("Identifier: %s\n", yytext); }
+[0-9]+                                      { printf("Number: %s\n", yytext); }
+[ \t\n]+                                    ;
+%%
+
+void main() {
+    FILE *fp = fopen("input.c", "r");
+    if (fp == NULL) {
+        printf("Error opening file\n");
+        return;
+    }
+    yyin = fp;
+    yylex();
+    fclose(fp);
+}
+
+int yywrap() {
+    return 1;
+}

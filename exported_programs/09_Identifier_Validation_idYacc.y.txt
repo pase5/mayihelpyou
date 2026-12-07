@@ -1,0 +1,31 @@
+%{
+#include <stdio.h>
+int yylex(void);
+void yyerror(const char *s);
+int flag = 0;
+%}
+
+%token LETTER DIGIT
+
+%%
+S : LETTER R
+  ;
+R : LETTER R
+  | DIGIT R
+  | /* empty */
+  ;
+%%
+
+int main() {
+    printf("Enter the identifier:\n");
+    yyparse();
+    if (flag == 0)
+        printf("Valid identifier\n");
+    else
+        printf("Invalid identifier\n");
+    return 0;
+}
+
+void yyerror(const char *s) {
+    flag = 1;
+}

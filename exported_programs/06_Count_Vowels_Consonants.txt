@@ -1,0 +1,20 @@
+%{
+#include <stdio.h>
+int v = 0, c = 0;
+%}
+
+%%
+[aeiouAEIOU]    { v++; }
+[a-zA-Z]        { c++; }
+%%
+
+void main() {
+    printf("Enter the input: ");
+    yylex();
+    printf("Number of vowels: %d", v);
+    printf("\nNumber of consonants: %d\n", c);
+}
+
+int yywrap() {
+    return 1;
+}

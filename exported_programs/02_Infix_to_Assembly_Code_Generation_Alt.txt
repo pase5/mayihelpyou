@@ -1,0 +1,89 @@
+#include <stdio.h>
+#include <ctype.h>
+#include <string.h>
+
+char op_stack[100];
+int op_top = -1;
+char var_stack[100][10];
+int var_top = -1;
+
+int prec(char c) {
+    if (c == '*' || c == '/') return 2;
+    if (c == '+' || c == '-') return 1;
+    return 0;
+}
+
+void main() {
+    char infix[100], postfix[100];
+    char c, op1[10], op2[10], reg[10];
+    int i = 0, j = 0;
+    char reg_char = 'A';
+
+    printf("Enter infix expression: ");
+    scanf("%s", infix);
+
+    while ((c = infix[i++]) != '\0') {
+        if (isalnum(c)) {
+            postfix[j++] = c;
+        } else if (c == '(') {
+            op_stack[++op_top] = c;
+        } else if (c == ')') {
+            while (op_top != -1 && op_stack[op_top] != '(') {
+                postfix[j++] = op_stack[op_top--];
+            }
+            op_top--;
+        } else {
+            while (op_top != -1 && prec(op_stack[op_top]) >= prec(c)) {
+                postfix[j++] = op_stack[op_top--];
+            }
+            op_stack[++op_top] = c;
+        }
+    }
+
+    while (op_top != -1) {
+        postfix[j++] = op_stack[op_top--];
+    }
+    postfix[j] = '\0';
+
+    printf("Postfix: %s\n\n", postfix);
+    printf("Assembly Code:\n");
+
+    i = 0;
+    while ((c = postfix[i++]) != '\0') {
+        if (isalnum(c)) {
+            char temp[2] = {c, '\0'};
+            strcpy(var_stack[++var_top], temp);
+        } else {
+            strcpy(op2, var_stack[var_top--]);
+            strcpy(op1, var_stack[var_top--]);
+
+            if (c == '=') {
+                printf("MOV %s, %s\n", op1, op2);
+                strcpy(var_stack[++var_top], op1);
+            } else {
+                sprintf(reg, "R%c", reg_char++);
+                printf("MOV %s, %s\n", reg, op1);
+
+                if (c == '+') printf("ADD %s, %s\n", reg, op2);
+                if (c == '-') printf("SUB %s, %s\n", reg, op2);
+                if (c == '*') printf("MUL %s, %s\n", reg, op2);
+                if (c == '/') printf("DIV %s, %s\n", reg, op2);
+
+                strcpy(var_stack[++var_top], reg);
+            }
+        }
+    }
+}
+
+/*
+OUTPUT:
+Enter infix expression: a=b+c*d
+Postfix: abcd*+=
+
+Assembly Code:
+MOV RA, c
+MUL RA, d
+MOV RB, b
+ADD RB, RA
+MOV a, RB
+*/

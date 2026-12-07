@@ -1,0 +1,68 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+char stack[100], input[100];
+int top = -1, i = 0;
+
+void push(char c) {
+    top++;
+    stack[top] = c;
+}
+
+void main() {
+    printf("Enter the input string: ");
+    scanf("%s", input);
+    strcat(input, "$");
+    push('$');
+
+    while (1) {
+        printf("Stack: ");
+        for (int j = 0; j <= top; j++) {
+            printf("%c", stack[j]);
+        }
+        printf("\tInput: %s\t", &input[i]);
+
+        if (top >= 2 && stack[top - 2] == '(' && stack[top - 1] == 'E' && stack[top] == ')') {
+            top = top - 2;
+            stack[top] = 'E';
+            printf("\tAction: reduce E->(E)\n");
+            continue;
+        }
+        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '*' && stack[top] == 'E') {
+            top = top - 2;
+            stack[top] = 'E';
+            printf("\tAction: reduce E->E*E\n");
+            continue;
+        }
+        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '+' && stack[top] == 'E') {
+            top = top - 2;
+            stack[top] = 'E';
+            printf("\tAction: reduce E->E+E\n");
+            continue;
+        }
+        if (top >= 2 && stack[top - 2] == 'E' && stack[top - 1] == '-' && stack[top] == 'E') {
+            top = top - 2;
+            stack[top] = 'E';
+            printf("\tAction: reduce E->E-E\n");
+            continue;
+        }
+        if (top >= 1 && stack[top] == 'i') {
+            stack[top] = 'E';
+            printf("\tAction: reduce E->id\n");
+            continue;
+        }
+        if (top == 1 && stack[0] == '$' && stack[1] == 'E' && input[i] == '$') {
+            printf("\tAction: Accept\n");
+            break;
+        }
+        if (input[i] != '$') {
+            push(input[i]);
+            i++;
+            printf("\tAction: Shift\n");
+        } else {
+            printf("\tAction: Reject\n");
+            break;
+        }
+    }
+}

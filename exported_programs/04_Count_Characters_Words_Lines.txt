@@ -1,0 +1,23 @@
+%{
+#include <stdio.h>
+int w = 0, c = 0, l = 0;
+%}
+
+%%
+[^\t\n ]+   { w++; c += yyleng; }
+[\n]        { l++; }
+.           { }
+%%
+
+int main() {
+    printf("Enter the input:\n");
+    yylex();
+    printf("Number of characters: %d\n", c);
+    printf("Number of words: %d\n", w);
+    printf("Number of lines: %d\n", l);
+    return 0;
+}
+
+int yywrap() {
+    return 1;
+}

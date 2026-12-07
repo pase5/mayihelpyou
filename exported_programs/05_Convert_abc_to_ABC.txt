@@ -1,0 +1,17 @@
+%{
+#include <stdio.h>
+int v = 0, z = 0;
+%}
+
+%%
+"abc"   { printf("ABC"); }
+%%
+
+void main() {
+    printf("Enter the input: ");
+    yylex();
+}
+
+int yywrap() {
+    return 1;
+}

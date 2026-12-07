@@ -1,0 +1,107 @@
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+struct quad {
+    char op[5];
+    char arg1[10];
+    char arg2[10];
+    char res[10];
+};
+
+struct quad q[100];
+char inf[100], post[100];
+
+int pr(char c) {
+    if (c == '#') return -1;
+    if (c == '=') return 0;
+    if (c == '^') return 3;
+    if (c == '*' || c == '/') return 2;
+    if (c == '+' || c == '-') return 1;
+    return 0;
+}
+
+void infToPost(char inf[], char post[]) {
+    char stack[100];
+    int top = -1;
+    int i = 0, j = 0;
+    stack[++top] = '#';
+
+    while (inf[i] != '\0') {
+        char c = inf[i];
+        if (isalnum(c)) {
+            post[j++] = c;
+        } else if (c == '(') {
+            stack[++top] = c;
+        } else if (c == ')') {
+            while (top != -1 && stack[top] != '(') {
+                post[j++] = stack[top--];
+            }
+            if (top != -1) top--;
+        } else {
+            while (top != -1 && pr(stack[top]) >= pr(c)) {
+                post[j++] = stack[top--];
+            }
+            stack[++top] = c;
+        }
+        i++;
+    }
+    while (top != -1 && stack[top] != '#') {
+        post[j++] = stack[top--];
+    }
+    post[j] = '\0';
+}
+
+void genQuad(char post[], struct quad q[], int *qCount) {
+    char stack[100][10];
+    int top = -1;
+    int tcount = 1;
+    int i = 0;
+
+    while (post[i] != '\0') {
+        char c = post[i];
+        if (isalnum(c)) {
+            char temp[2] = {c, '\0'};
+            strcpy(stack[++top], temp);
+        } else if (c == '=') {
+            char rhs[10], lhs[10];
+            strcpy(rhs, stack[top--]);
+            strcpy(lhs, stack[top--]);
+            strcpy(q[*qCount].op, "=");
+            strcpy(q[*qCount].arg1, rhs);
+            strcpy(q[*qCount].arg2, "-");
+            strcpy(q[*qCount].res, lhs);
+            (*qCount)++;
+            strcpy(stack[++top], lhs);
+        } else {
+            char op2[10], op1[10];
+            strcpy(op2, stack[top--]);
+            strcpy(op1, stack[top--]);
+            char temp[10];
+            sprintf(temp, "t%d", tcount++);
+            char opStr[2] = {c, '\0'};
+            strcpy(q[*qCount].op, opStr);
+            strcpy(q[*qCount].arg1, op1);
+            strcpy(q[*qCount].arg2, op2);
+            strcpy(q[*qCount].res, temp);
+            (*qCount)++;
+            strcpy(stack[++top], temp);
+        }
+        i++;
+    }
+}
+
+int main() {
+    int qCount = 0;
+    printf("Enter expression: ");
+    scanf("%99s", inf);
+    infToPost(inf, post);
+    printf("Postfix: %s\n", post);
+    genQuad(post, q, &qCount);
+    printf("\nQuadruples:\n");
+    printf("Op\tArg1\tArg2\tResult\n");
+    for (int k = 0; k < qCount; k++) {
+        printf("%s\t%s\t%s\t%s\n", q[k].op, q[k].arg1, q[k].arg2, q[k].res);
+    }
+    return 0;
+}
