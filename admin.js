@@ -6,9 +6,9 @@
 ─────────────────────────────────────────────── */
 
 const STORAGE_KEY = 'labvault_snippets';
-const THEME_KEY   = 'labvault_theme';
-const HLJS_LIGHT  = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css';
-const HLJS_DARK   = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css';
+const THEME_KEY = 'labvault_theme';
+const HLJS_LIGHT = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css';
+const HLJS_DARK = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css';
 
 const LANG_DISPLAY = {
   python: 'Python', c: 'C', lex: 'Lex', yacc: 'Yacc', cpp: 'C++', java: 'Java',
@@ -25,8 +25,8 @@ const HLJS_LANG = {
 };
 
 // ── State ──────────────────────────────────────
-let snippets  = [];
-let activeId  = null;
+let snippets = [];
+let activeId = null;
 let editingId = null;
 let activeTag = 'All';
 
@@ -114,7 +114,7 @@ function showToast(msg, type = 'ok') {
   const toast = document.getElementById('toast');
   toast.className = `toast show ${type}`;
   document.getElementById('toast-icon').textContent = type === 'err' ? '✕' : '✓';
-  document.getElementById('toast-msg').textContent  = msg;
+  document.getElementById('toast-msg').textContent = msg;
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
 }
@@ -221,20 +221,6 @@ function publishHtml() {
         <p id="loadingSubMsg"></p>
       </div>
       <div class="snippet-view" id="snippetView" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
-        <div class="editor-toolbar">
-          <div class="editor-title-block">
-            <div class="editor-title" id="viewTitle"></div>
-            <div class="editor-badges">
-              <span class="badge" id="viewLang"></span>
-              <span class="badge" id="viewTag" style="display:none"></span>
-            </div>
-          </div>
-          <div class="toolbar-btns">
-            <button class="action-btn" id="downloadBtn" title="Download file (LF)">⬇ Download</button>
-            <button class="action-btn copy-btn" id="copyBtn" title="Copy code (Ctrl+C)">⎘ Copy</button>
-          </div>
-        </div>
-        <div class="snippet-desc-bar" id="viewDesc" style="display:none"></div>
         <div class="gedit-editor">
           <div class="line-gutter" id="lineGutter"></div>
           <div class="code-scroll"><pre><code id="codeDisplay" class="code-content"></code></pre></div>
@@ -263,8 +249,8 @@ function publishHtml() {
 </html>`;
 
   const blob = new Blob([html], { type: 'text/html' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
   a.href = url;
   a.download = 'index.html';
   document.body.appendChild(a);
@@ -294,12 +280,12 @@ function importSnippetsData(parsed) {
     return;
   }
   snippets = parsed.map(item => ({
-    id:      item.id || uid(),
-    name:    String(item.name || 'Untitled'),
-    lang:    String(item.lang || 'other'),
-    tag:     String(item.tag || ''),
-    desc:    String(item.desc || ''),
-    code:    toLinuxLF(item.code || ''),
+    id: item.id || uid(),
+    name: String(item.name || 'Untitled'),
+    lang: String(item.lang || 'other'),
+    tag: String(item.tag || ''),
+    desc: String(item.desc || ''),
+    code: toLinuxLF(item.code || ''),
     created: item.created || Date.now(),
   }));
   activeTag = 'All';
@@ -336,7 +322,7 @@ function renderFilterTags() {
 
 // ── Sidebar list ───────────────────────────────
 function renderList() {
-  const list   = document.getElementById('snippetList');
+  const list = document.getElementById('snippetList');
   const searchEl = document.getElementById('searchInput');
   const clearBtn = document.getElementById('searchClear');
   if (clearBtn && searchEl) {
@@ -345,10 +331,10 @@ function renderList() {
 
   const search = (searchEl ? searchEl.value : '').trim().toLowerCase();
   const filtered = snippets.filter(s => {
-    const matchTag  = activeTag === 'All' || s.tag === activeTag;
+    const matchTag = activeTag === 'All' || s.tag === activeTag;
     const matchText = !search ||
       (s.name || '').toLowerCase().includes(search) ||
-      (s.tag  || '').toLowerCase().includes(search) ||
+      (s.tag || '').toLowerCase().includes(search) ||
       (s.lang || '').toLowerCase().includes(search) ||
       (s.desc || '').toLowerCase().includes(search);
     return matchTag && matchText;
@@ -399,10 +385,10 @@ function renderList() {
 
 // ── Statusbar ──────────────────────────────────
 function updateStatusbar(snippet) {
-  document.getElementById('sbFileType').textContent     = snippet ? (LANG_DISPLAY[snippet.lang] || 'Plain Text') : 'Plain Text';
-  document.getElementById('sbLines').textContent        = snippet ? `Ln ${(snippet.code || '').split('\n').length}` : 'Ln 1';
+  document.getElementById('sbFileType').textContent = snippet ? (LANG_DISPLAY[snippet.lang] || 'Plain Text') : 'Plain Text';
+  document.getElementById('sbLines').textContent = snippet ? `Ln ${(snippet.code || '').split('\n').length}` : 'Ln 1';
   document.getElementById('sbSnippetCount').textContent = `${snippets.length} snippet${snippets.length !== 1 ? 's' : ''}`;
-  document.getElementById('tbDocTitle').textContent     = snippet
+  document.getElementById('tbDocTitle').textContent = snippet
     ? snippet.name + (snippet.tag ? ` — ${snippet.tag}` : '')
     : 'LabVault — Admin Panel';
 }
@@ -413,18 +399,18 @@ function selectSnippet(id) {
   const s = snippets.find(x => x.id === id);
   if (!s) return;
 
-  document.getElementById('emptyState').style.display  = 'none';
+  document.getElementById('emptyState').style.display = 'none';
   document.getElementById('snippetView').style.display = 'flex';
 
   document.getElementById('viewTitle').textContent = s.name;
-  document.getElementById('viewLang').textContent  = (LANG_DISPLAY[s.lang] || 'Plain Text').toUpperCase();
+  document.getElementById('viewLang').textContent = (LANG_DISPLAY[s.lang] || 'Plain Text').toUpperCase();
 
   const tagEl = document.getElementById('viewTag');
-  tagEl.textContent   = s.tag || '';
+  tagEl.textContent = s.tag || '';
   tagEl.style.display = s.tag ? '' : 'none';
 
   const descEl = document.getElementById('viewDesc');
-  descEl.textContent   = s.desc || '';
+  descEl.textContent = s.desc || '';
   descEl.style.display = s.desc ? '' : 'none';
 
   const codeEl = document.getElementById('codeDisplay');
@@ -450,7 +436,7 @@ function selectSnippet(id) {
 
 function clearView() {
   activeId = null;
-  document.getElementById('emptyState').style.display  = 'flex';
+  document.getElementById('emptyState').style.display = 'flex';
   document.getElementById('snippetView').style.display = 'none';
   updateStatusbar(null);
 }
@@ -463,13 +449,13 @@ function openModal(id = null) {
     const s = snippets.find(x => x.id === id);
     document.getElementById('snippetName').value = s.name || '';
     document.getElementById('snippetLang').value = s.lang || 'c';
-    document.getElementById('snippetTag').value  = s.tag  || '';
+    document.getElementById('snippetTag').value = s.tag || '';
     document.getElementById('snippetDesc').value = s.desc || '';
     document.getElementById('snippetCode').value = s.code || '';
   } else {
     document.getElementById('snippetName').value = '';
     document.getElementById('snippetLang').value = 'c';
-    document.getElementById('snippetTag').value  = '';
+    document.getElementById('snippetTag').value = '';
     document.getElementById('snippetDesc').value = '';
     document.getElementById('snippetCode').value = '';
   }
@@ -489,12 +475,12 @@ function saveSnippet() {
   if (!code.trim()) { showToast('Please paste some code', 'err'); return; }
 
   const entry = {
-    id:      editingId || uid(),
+    id: editingId || uid(),
     name,
-    lang:    document.getElementById('snippetLang').value,
-    tag:     document.getElementById('snippetTag').value.trim(),
-    desc:    document.getElementById('snippetDesc').value.trim(),
-    code:    toLinuxLF(code),
+    lang: document.getElementById('snippetLang').value,
+    tag: document.getElementById('snippetTag').value.trim(),
+    desc: document.getElementById('snippetDesc').value.trim(),
+    code: toLinuxLF(code),
     created: Date.now(),
   };
 

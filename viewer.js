@@ -300,16 +300,22 @@ function selectSnippet(id) {
   document.getElementById('loadingState').style.display = 'none';
   document.getElementById('snippetView').style.display  = 'flex';
 
-  document.getElementById('viewTitle').textContent = s.name;
-  document.getElementById('viewLang').textContent  = (LANG_DISPLAY[s.lang] || 'Plain Text').toUpperCase();
+  const viewTitle = document.getElementById('viewTitle');
+  if (viewTitle) viewTitle.textContent = s.name;
+  const viewLang = document.getElementById('viewLang');
+  if (viewLang) viewLang.textContent = (LANG_DISPLAY[s.lang] || 'Plain Text').toUpperCase();
 
   const tagEl = document.getElementById('viewTag');
-  tagEl.textContent = s.tag || '';
-  tagEl.style.display = s.tag ? '' : 'none';
+  if (tagEl) {
+    tagEl.textContent = s.tag || '';
+    tagEl.style.display = s.tag ? '' : 'none';
+  }
 
   const descEl = document.getElementById('viewDesc');
-  descEl.textContent = s.desc || '';
-  descEl.style.display = s.desc ? '' : 'none';
+  if (descEl) {
+    descEl.textContent = s.desc || '';
+    descEl.style.display = s.desc ? '' : 'none';
+  }
 
   const codeEl = document.getElementById('codeDisplay');
   const hlLang = HLJS_LANG[s.lang] || s.lang || 'plaintext';
