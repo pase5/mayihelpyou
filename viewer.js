@@ -172,6 +172,18 @@ function closeMobileSidebar() {
   if (backdrop) backdrop.classList.remove('visible');
 }
 
+function closeSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const SIDEBAR_STATE_KEY = 'labvault_sidebar_collapsed';
+  if (!sidebar) return;
+  if (window.innerWidth <= 720) {
+    closeMobileSidebar();
+  } else if (!sidebar.classList.contains('collapsed')) {
+    sidebar.classList.add('collapsed');
+    localStorage.setItem(SIDEBAR_STATE_KEY, 'true');
+  }
+}
+
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
   const backdrop = document.getElementById('sidebarBackdrop');
@@ -564,6 +576,15 @@ function init() {
     toggleBtn.addEventListener('click', toggleSidebar);
   }
   if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+  // Auto-close sidebar when clicking on the right-hand editor area
+  const editorArea = document.getElementById('editorArea');
+  if (editorArea) {
+    editorArea.addEventListener('click', () => {
+      const sel = window.getSelection ? window.getSelection().toString() : '';
+      if (!sel) closeSidebar();
+    });
+  }
 
   // ── Load data from embedded window.SNIPPETS ──
   if (window.SNIPPETS && Array.isArray(window.SNIPPETS) && window.SNIPPETS.length > 0) {
