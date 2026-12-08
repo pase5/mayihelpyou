@@ -586,3 +586,64 @@ void main() {
         }
     }
 }
+
+
+================================================================================
+11. EPSILON CLOSURE IN C
+================================================================================
+
+#include <stdio.h>
+
+int main()
+{
+    int n, e, i, j, a, b, state;
+    int trans[20][20] = {0};
+    int visited[20] = {0};
+    int queue[20], front = 0, rear = 0;
+
+    printf("Enter number of states: ");
+    scanf("%d", &n);
+
+    printf("Enter number of epsilon transitions: ");
+    scanf("%d", &e);
+
+    printf("Enter epsilon transitions (from to):\n");
+
+    for(i = 0; i < e; i++)
+    {
+        scanf("%d%d", &a, &b);
+        trans[a][b] = 1;
+    }
+
+    printf("Enter state: ");
+    scanf("%d", &state);
+
+    visited[state] = 1;
+    queue[rear++] = state;
+
+    while(front < rear)
+    {
+        a = queue[front++];
+
+        for(j = 0; j < n; j++)
+        {
+            if(trans[a][j] == 1 && !visited[j])
+            {
+                visited[j] = 1;
+                queue[rear++] = j;
+            }
+        }
+    }
+
+    printf("Epsilon closure of q%d = { ", state);
+
+    for(i = 0; i < n; i++)
+    {
+        if(visited[i])
+            printf("q%d ", i);
+    }
+
+    printf("}\n");
+
+    return 0;
+}
